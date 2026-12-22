@@ -1,0 +1,32 @@
+# Build output and local test captures
+/*.zip
+/SHA256SUMS.txt
+/logs/
+/RidgeFlow_*.png
+/build/
+/dist/
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+.venv/
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Private scenes, edits, recordings and audio masters
+*.blend
+*.blend[0-9]*
+*.blend@
+*.aep
+*.rpp
+*.wav
+*.mp4
+*.mov
+*.npy
+*.npz
+*.pem
+*.key

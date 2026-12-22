@@ -1,0 +1,22 @@
+schema_version = "1.0.0"
+
+id = "slime2d_skin"
+version = "1.5.13"
+name = "Slime2D RidgeFlow"
+tagline = "Draw and simulate skin ridges with live UV previews"
+maintainer = "TyolZ"
+copyright = ["2026 TyolZ"]
+type = "add-on"
+website = "https://github.com/TyolZ/Slime2D-RidgeFlow"
+
+blender_version_min = "5.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+tags = ["Mesh", "UV", "Physics", "Material", "Geometry Nodes"]
+
+[permissions]
+files = "Store temporary calculations and export height maps"
+clipboard = "Copy a status summary when you confirm"

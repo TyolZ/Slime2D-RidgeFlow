@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# The builder archives these exact bytes, including the original line endings.
+/slime2d_skin/** -text
+/LICENSE -text
+*.jpg binary
+*.png binary
