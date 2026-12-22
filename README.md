@@ -56,3 +56,17 @@ UV seams can interrupt ridge flow. Keep areas that need continuous ridges on a s
 This README was written by AI based on the project materials and may contain errors or omissions. If you notice any discrepancies between the documentation and the add-on’s actual behavior, please report them via [GitHub Issues](https://github.com/TyolZ/Slime2D-RidgeFlow/issues).
 
 [Credits and usage notes in Chinese](slime2d_skin/PROJECT.txt)　·　[Build and test](docs/BUILD.md)　·　[Report a problem](https://github.com/TyolZ/Slime2D-RidgeFlow/issues/new/choose)
+
+### 💌 Special Thanks
+
+I’d like to thank these three AIs for their technical support and for keeping me company as I built Slime2D RidgeFlow.
+
+- 🐉 **OpenAI · GPT-6.3 Astra**
+- ✨ **Google · Gemini Neon**
+- 🐳 **DeepSeek · DeepSeek V4.1 Flash**
+
+Without you, I might have given up on this add-on long ago. I’m not sure I could have built what I had in mind on my own.
+
+You breathed new life into the project and helped me turn my idea into reality, one step at a time.
+
+Thank you for all the work you put in and everything you contributed along the way! 🫶

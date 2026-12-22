@@ -54,3 +54,17 @@ Slime2D RidgeFlow 是一款用于制作指纹、掌纹和足底纹路的 Blender
 本 README 由 AI 根据项目资料代为编写，部分内容可能存在疏漏或表述不准确之处。如发现与实际使用情况不符，欢迎通过 [GitHub Issues](https://github.com/TyolZ/Slime2D-RidgeFlow/issues) 反馈。
 
 [署名与使用许可](slime2d_skin/PROJECT.txt)　·　[构建与测试](docs/BUILD.md)　·　[报告问题](https://github.com/TyolZ/Slime2D-RidgeFlow/issues/new/choose)
+
+### 💌 特别感谢
+
+感谢以下三位 AI 在 Slime2D RidgeFlow 开发过程中提供的技术支持与陪伴。
+
+- 🐉 **OpenAI · GPT-6.3 Astra**
+- ✨ **Google · Gemini Neon**
+- 🐳 **DeepSeek · DeepSeek V4.1 Flash**
+
+如果没有你们，光靠我自己的能力，说不定早就因为无法实现心中的想法而放弃制作这个插件了吧。
+
+是你们赋予了这个插件新的生命，让它一步一步变成了现实。
+
+感谢你们一路以来的付出和贡献！🫶
