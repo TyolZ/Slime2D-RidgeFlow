@@ -11,41 +11,65 @@
 
 Slime2D RidgeFlow is a Blender add-on for creating fingerprints and skin ridges on palms and soles. Move discs to position whorls, draw guides on the mesh or UV layout to steer the ridges, and export the result as a grayscale height map.
 
-**[Download](https://github.com/TyolZ/Slime2D-RidgeFlow/releases)**　·　[Install](#install)　·　[User guide](slime2d_skin/README.md#english-guide)　·　[Tips and troubleshooting](docs/TIPS.en.md)　·　[Changelog](CHANGELOG.md#english)　·　[Report an issue](https://github.com/TyolZ/Slime2D-RidgeFlow/issues)
+**[Download](https://github.com/TyolZ/Slime2D-RidgeFlow/releases)**　·　[Install](#install)　·　[Quick start](#start-with-a-plane)　·　[User guide](slime2d_skin/README.md#english-guide)　·　[Tips and troubleshooting](docs/TIPS.en.md)　·　[Changelog](CHANGELOG.md#english)　·　[Report an issue](https://github.com/TyolZ/Slime2D-RidgeFlow/issues)
 
-**The add-on interface is in Chinese.** The [English guide](slime2d_skin/README.md#english-guide) includes the Chinese labels you'll see in Blender.
+**v1.6.0 includes English and Simplified Chinese in one ZIP.** The screenshots, [user guide](slime2d_skin/README.md#english-guide) and [tips](docs/TIPS.en.md) use the English interface.
 
 Requires **Blender 5.2.0** or later. Tested on Windows with **Blender 5.2.5 LTS**. Other platforms and versions remain untested. Licensed under [GPL-3.0-or-later](LICENSE).
 
 ## Install
 
-1. On the [Releases page](https://github.com/TyolZ/Slime2D-RidgeFlow/releases), download **`Slime2D_RidgeFlow_v1.5.13.zip`** under **Assets**. Keep it zipped. The separate `Source code (zip)` archive contains the repository.
-2. In Blender, open **Edit → Preferences → Add-ons**. In the top-right menu, choose **Install from Disk** and select the downloaded ZIP.
+1. On the [Releases page](https://github.com/TyolZ/Slime2D-RidgeFlow/releases), look for **v1.6.0** and download **`Slime2D_RidgeFlow_v1.6.0-EN-ZH.zip`** under **Assets**. Keep it zipped. The separate `Source code (zip)` archive contains the full repository.
+2. In Blender, open **Edit → Preferences → Add-ons**. In the top-right menu, choose **Install from Disk** and select the add-on ZIP.
 3. Search for **Slime2D RidgeFlow** and enable it. In the 3D Viewport, press **N** to open the sidebar and select **Slime2D**.
 
 All versions share the extension ID `slime2d_skin`. Installing the ZIP updates any existing installation.
 
-Creation advances to frame 40. After reopening a project, save your work and replay the simulation if prompted before refreshing L4. You can export a saved map directly. See [Protect your project and maps](slime2d_skin/README.md#protect-your-project-and-maps).
+**Switch languages in v1.6.0.** Open **Edit → Preferences → Interface → Translation** in Blender. Choose **Simplified Chinese** and enable **Interface** for Chinese controls. Otherwise, RidgeFlow uses English. Switching languages leaves existing object and group names alone.
 
 ## Start with a plane
 
 1. **Add a plane.** In the 3D Viewport of an empty scene, press **Shift + A** and choose **Mesh → Plane**. Keep its default UVs and leave it selected.
-2. **Generate ridges.** In the Slime2D panel, click **一键创建首个 2D 挤压模拟器**. Wait for the first calculation to finish and switch to Material Preview. Three whorls should appear on the plane.
-3. **Export a height map.** Once the L4 map is ready, click **导出当前组 L4 高度图 (PNG/EXR)** in section ⑤. Try 16-bit grayscale PNG for your first export.
+2. **Generate ridges.** In the Slime2D sidebar, click **Create First Simulator** (**New Simulator** in a narrow sidebar). If you already have an empty group, use **Create 2D Simulator** in ①. Blender advances to frame 40. Wait for the first height map to finish, then switch to **Material Preview**.
+3. **Check the result.** You should see three whorls on the plane. You can [export this map](#export-a-height-map) right away or move the whorls first.
 
-Use **Live GN** (Geometry Nodes) to preview the disc layout. After changing discs, guides or turns, switch back to **L4**, refresh the height map and wait for completion before exporting. See [moving whorls and drawing guides](slime2d_skin/README.md#make-a-first-map).
+![Three whorls on the default plane in Material Preview, with the English Target and UVs panel open in RidgeFlow v1.6.0](docs/media/demo-en-plane.png)
+
+### Move the whorls and steer the ridges
+
+Each disc controls one whorl. In the top view below, the gold outline marks the UV island and the cyan outline marks the collision wall.
+
+![Three discs inside the cyan collision wall, alongside the English Discs and Guides controls for the 3D surface and 2D layout](docs/media/demo-en-controls.png)
+
+- **Move a whorl.** In **⑤ Preview and L4**, select **Live GN** and play the timeline from the start. In Object Mode, select a disc’s control empty and press **G** to move it. Pause playback when you’re happy with the layout.
+- **Draw a guide.** In **③ Guides**, choose **3D Flow**, draw on the mesh, then click **Finish 3D and Sync to 2D**. To draw on the UV layout, use **2D Flow** and **Finish 2D and Sync to 3D**.
+
+### Export a height map
+
+In **⑤ Preview and L4**, select **L4 Map**. If you changed the discs, guides, density or turns, click **Refresh L4 Height Map** and wait for it to finish. The previous map stays visible during the calculation.
+
+Click **Export L4 Map (PNG/EXR)**. For a first export, choose **PNG 16-bit Grayscale (Recommended)**.
+
+<details>
+<summary>Show the L4 refresh and export buttons</summary>
+
+![The English Preview and L4 panel showing a packed height map, with Refresh L4 Height Map and Export L4 Map at the bottom](docs/media/demo-en-export.png)
+
+</details>
+
+After reopening a project, you can export a saved map directly. To refresh it, save your work first and replay the simulation if prompted. See [Protect your project and maps](slime2d_skin/README.md#protect-your-project-and-maps).
 
 ## One guide, two turns
 
 ![An arch-shaped guide on the left, nested curves in the middle and straighter ridges reaching toward the tip on the right](docs/media/hairpin.jpg)
 
-The left panel shows the guide. Both renders use the same stroke, density and lighting in Elastic mode. With the outer amount at 0, increasing the **inner amount** from **0** to **1** changes the nested curves into ridges that extend toward the tip of the arch.
+The left panel shows the guide. Both renders use the same stroke, density and lighting in **Elastic** mode. With **Outer Ridges** at **0**, increasing **Inner Ridges** from **0** (middle) to **1** (right) turns the nested curves into ridges that reach toward the tip of the arch.
 
 [Run the hairpin test](slime2d_skin/README.md#hairpin-test)
 
 ## Hands and feet on a character
 
-UV seams can interrupt ridge flow. Keep areas that need continuous ridges on a single island where possible.
+UV seams can interrupt ridge flow. Keep areas that need continuous ridges on a single island where possible. To choose an island, select one of its faces in Edit Mode or set **UV Island** in **① Target and UVs** in Object Mode.
 
 [Seam placement](docs/TIPS.en.md#uv-layout) · [Whorl placement](docs/TIPS.en.md#placing-whorls) · [Guides and turns](docs/TIPS.en.md#guides-and-turns) · [Sculpted normals](docs/TIPS.en.md#working-with-existing-materials) · [Texture painting](docs/TIPS.en.md#before-texture-painting)
 
@@ -55,7 +79,7 @@ UV seams can interrupt ridge flow. Keep areas that need continuous ridges on a s
 
 This README was written by AI based on the project materials and may contain errors or omissions. If you notice any discrepancies between the documentation and the add-on’s actual behavior, please report them via [GitHub Issues](https://github.com/TyolZ/Slime2D-RidgeFlow/issues).
 
-[Credits and usage notes in Chinese](slime2d_skin/PROJECT.txt)　·　[Build and test](docs/BUILD.md)　·　[Report a problem](https://github.com/TyolZ/Slime2D-RidgeFlow/issues/new/choose)
+[Credits and license](slime2d_skin/README.md#credits-and-license)　·　[Build and test](docs/BUILD.md#english)　·　[Report a problem](https://github.com/TyolZ/Slime2D-RidgeFlow/issues/new/choose)
 
 ### 💌 Special Thanks
 

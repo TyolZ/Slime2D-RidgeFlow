@@ -5,6 +5,7 @@
 """Scene ownership, group bindings and verified data-block lookup."""
 
 import bpy
+from .i18n import iface, report_detail
 from . import diagnostics, pad_ops, solver_gn, uv_wall, l4_synth, guide_ops, surface_map, ownership
 
 
@@ -447,7 +448,7 @@ def get_active_group(scene, auto_create=False, allow_mutate=True):
         gid = _next_unique_gid(scene)
         g = groups.add()
         _init_new_group_identity(g, gid)
-        g.name = f"模拟组 {gid}"
+        g.name = iface("Group {}", gid)
         scene.slime2d_active_idx = 0
         return g
     idx = max(0, min(len(groups) - 1, int(scene.slime2d_active_idx)))
@@ -654,6 +655,6 @@ def _pads_ready(operator, cfg, *, check_mapping=False):
                 island_attr_name=_get_island_attr(cfg), group_uid=cfg.group_uid) is None:
             raise ValueError("当前 UV 岛映射无效，请先更新围墙。")
     except (ValueError, RuntimeError) as exc:
-        operator.report({'WARNING'}, str(exc))
+        operator.report({'WARNING'}, report_detail(exc))
         return False
     return True

@@ -5,6 +5,7 @@
 """Persistent Blender settings, guarded property callbacks and deferred updates."""
 
 import bpy
+from .i18n import CTX
 from bpy.props import (
     BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty,
 )
@@ -242,38 +243,38 @@ def _upd_active_idx(self, context):
 # Per-Guide-Object Properties
 # ---------------------------------------------------------------------------
 class Slime2DGuideProps(bpy.types.PropertyGroup):
-    is_guide: BoolProperty(name="是 Slime2D 引导线", default=False)
+    is_guide: BoolProperty(name="RidgeFlow Guide", translation_context=CTX, default=False)
     is_control_proxy: BoolProperty(
-        name="是 2D 控点代理线",
+        name="2D Control Curve", translation_context=CTX,
         default=False,
-        description="仅提供 2D 顶点与曲柄编辑接口，不直接渲染/烘焙（显示与烘焙来自精确 3D→2D 投影）",
+        description="Edit control points and handles in 2D. The precise projection from 3D is used for display and baking",
     )
-    source_3d_name: StringProperty(name="配对 3D 曲线名", default="")
+    source_3d_name: StringProperty(name="Paired 3D Curve", translation_context=CTX, default="")
     source_3d_ref: PointerProperty(type=bpy.types.Object)
     pair_id: StringProperty(default="")
     drawing_key: StringProperty(default="")
     is_baffle: BoolProperty(
-        name="作为物理隔断板",
+        name="Use as Barrier", translation_context=CTX,
         default=False,
-        description="开启后该曲线参与 2D 软体物理碰撞，可直接挡扁或切形附近圆片",
+        description="Make this guide collide with the simulated discs to compress or shape them",
         update=_upd_guide_obj,
     )
     influence: FloatProperty(
-        name="流向影响力",
+        name="Guide Influence", translation_context=CTX,
         default=0.75, min=0.0, max=1.0, step=5, precision=2,
-        description="0=纯圆片外扩，0~1=趋势柔和渐变偏移，1.0=强制贴合画线走向",
+        description="At 0, ridges spread out from discs. Increase the value to steer the ridges. At 1, they follow the stroke closely",
         update=_upd_guide_obj,
     )
     falloff: FloatProperty(
-        name="影响宽度",
+        name="Influence Radius", translation_context=CTX,
         default=0.08, min=0.015, max=0.50, step=1, precision=3,
-        description="引导线在模拟空间中的高斯影响半径（越大过渡范围越宽）",
+        description="Gaussian radius of the guide in simulation space. Higher values give a wider transition",
         update=_upd_guide_obj,
     )
     phase_lock: BoolProperty(
-        name="贴线对齐相位",
+        name="Lock Ridge to Guide", translation_context=CTX,
         default=False,
-        description="影响力>=0.5时，尝试让单条连续脊线严丝合缝压在画线上生长",
+        description="At an influence of 0.5 or higher, try to align a single continuous ridge crest with the stroke",
         update=_upd_guide_obj,
     )
 
@@ -282,21 +283,21 @@ class Slime2DGuideProps(bpy.types.PropertyGroup):
 # Per-Group Simulation Settings PropertyGroup
 # ---------------------------------------------------------------------------
 class Slime2DSettings(bpy.types.PropertyGroup):
-    gid: StringProperty(name="分组 ID", default="G01")
-    group_uid: StringProperty(name="内部唯一标识", default="")
-    origin_scene_name: StringProperty(name="所属原场景名", default="")
-    name: StringProperty(name="分组名称", default="模拟组 G01")
-    island_attr_name: StringProperty(name="UV岛蒙版属性名", default="")
-    phi_attr_name: StringProperty(name="实时相位属性名", default="")
-    uv_transfer_mod_name: StringProperty(name="UV传递修改器名", default="")
-    bump_inject_label: StringProperty(name="凹凸注入节点标签", default="")
-    mat_status_msg: StringProperty(name="材质接入提示", default="")
-    l4_pack_status: StringProperty(name="L4 打包状态", default="")
+    gid: StringProperty(name="Group ID", translation_context=CTX, default="G01")
+    group_uid: StringProperty(name="Unique Internal ID", translation_context=CTX, default="")
+    origin_scene_name: StringProperty(name="Source Scene", translation_context=CTX, default="")
+    name: StringProperty(name="Group Name", translation_context=CTX, default="模拟组 G01")
+    island_attr_name: StringProperty(name="Island Mask Attribute", translation_context=CTX, default="")
+    phi_attr_name: StringProperty(name="Live Phase Attribute", translation_context=CTX, default="")
+    uv_transfer_mod_name: StringProperty(name="UV Transfer Modifier", translation_context=CTX, default="")
+    bump_inject_label: StringProperty(name="Bump Group Label", translation_context=CTX, default="")
+    mat_status_msg: StringProperty(name="Material Notes", translation_context=CTX, default="")
+    l4_pack_status: StringProperty(name="L4 Packing Status", translation_context=CTX, default="")
     needs_replay: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
-    l4_status_msg: StringProperty(name="L4 状态提示", default="", options={'SKIP_SAVE'})
-    sync_error_key: StringProperty(name="同步异常类型", default="")
-    sync_error_msg: StringProperty(name="同步异常详情", default="")
-    sync_error_count: IntProperty(name="同类异常次数", default=0)
+    l4_status_msg: StringProperty(name="L4 Status", translation_context=CTX, default="", options={'SKIP_SAVE'})
+    sync_error_key: StringProperty(name="Sync Error Type", translation_context=CTX, default="")
+    sync_error_msg: StringProperty(name="Sync Error Details", translation_context=CTX, default="")
+    sync_error_count: IntProperty(name="Occurrences", translation_context=CTX, default=0)
 
     # Direct datablock references (immune to user renames & deleted/recreated G01 collisions)
     sim_col_ref: PointerProperty(type=bpy.types.Collection)
@@ -318,213 +319,213 @@ class Slime2DSettings(bpy.types.PropertyGroup):
     preview_mat_ref: PointerProperty(type=bpy.types.Material)
 
     is_frozen: BoolProperty(
-        name="休眠/隐藏模拟区",
+        name="Freeze and Hide Simulation", translation_context=CTX,
         default=False,
-        description="开启后隐藏该组 2D 模拟区与 3D 球形标记并暂停物理计算，但 3D 模型上的皮纹贴图保持完整渲染",
+        description="Pause this group and hide its 2D workspace and 3D markers. Its ridges still render on the model",
         update=_upd_frozen,
     )
 
     # Section 1: Target & UV Island
     bound_target: PointerProperty(type=bpy.types.Object, options={'HIDDEN'})
-    render_pads: BoolProperty(name="渲染演示圆片", default=False, update=_upd_frozen,
-                              description="在最终渲染中包含辅助圆片。休眠时始终隐藏")
+    render_pads: BoolProperty(name="Render Discs", translation_context=CTX, default=False, update=_upd_frozen,
+                              description="Include helper discs in the final render. Frozen groups always hide them")
     target_obj: PointerProperty(
-        name="目标 3D 模型",
-        description="需要生成皮纹的脚部/手部或其他带 UV 的 3D 网格模型",
+        name="Target Mesh", translation_context=CTX,
+        description="A UV-mapped mesh such as a hand or foot to receive the ridges",
         type=bpy.types.Object,
         poll=_poll_mesh, update=_keep_bound_target,
     )
-    active_uv_name: StringProperty(name="模拟 UV 名", default="")
+    active_uv_name: StringProperty(name="Simulation UV Map", translation_context=CTX, default="")
     island_idx: IntProperty(
-        name="UV 岛编号",
-        description="按 UV 面积从大到小排序的 UV 岛索引（在编辑模式选面可直接自动识别）",
+        name="UV Island", translation_context=CTX,
+        description="Index of the UV island, sorted by area from largest to smallest. Select faces in Edit Mode to detect the island",
         default=0, min=0,
     )
-    island_count: IntProperty(name="已检测岛数", default=0)
+    island_count: IntProperty(name="Island Count", translation_context=CTX, default=0)
     wall_scale: FloatProperty(
-        name="UV 墙外扩缩放",
-        description="绕 UV 岛质心缩放碰撞墙（>1.0 允许软体越过原 UV 边缘挤压，边缘纹路更自然）",
+        name="Wall Scale", translation_context=CTX,
+        description="Scale the collision wall around the UV island center. Values above 1 let discs extend past the UV boundary for more natural edges",
         default=1.28, min=0.80, max=2.50, step=2, precision=2,
     )
     wall_inflate: FloatProperty(
-        name="UV 墙等距外扩",
-        description="沿轮廓外法线等距外扩缓冲宽度（若高模锯齿发生自交将自动切安全距离场外扩）",
+        name="Wall Offset", translation_context=CTX,
+        description="Expand the wall along the outward normals. If the contour intersects itself, use a distance field instead",
         default=0.05, min=-0.10, max=0.50, step=1, precision=3,
     )
     preserve_material: BoolProperty(
-        name="保留原材质仅注入凹凸",
-        description="勾选时保留目标模型原有材质与贴图，仅在 Principled BSDF 法线口前非破坏性注入皮纹凹凸",
+        name="Keep Material + Bump", translation_context=CTX,
+        description="Keep the current materials and textures. Insert a ridge bump group before the Normal input of the Principled BSDF",
         default=True,
     )
-    sim_ox: FloatProperty(name="模拟区 X 偏移", default=-4.2, precision=2)
-    sim_oy: FloatProperty(name="模拟区 Y 偏移", default=-1.5, precision=2)
-    sim_scale: FloatProperty(name="模拟区 UV 缩放", default=3.0, min=0.5, max=20.0, precision=2)
+    sim_ox: FloatProperty(name="Simulation Offset X", translation_context=CTX, default=-4.2, precision=2)
+    sim_oy: FloatProperty(name="Simulation Offset Y", translation_context=CTX, default=-1.5, precision=2)
+    sim_scale: FloatProperty(name="Simulation UV Scale", translation_context=CTX, default=3.0, min=0.5, max=20.0, precision=2)
 
     # Section 2: Multi-Pad Management
-    new_pad_radius: FloatProperty(name="新片基准半径", default=0.28, min=0.08, max=0.90, step=2, precision=2)
+    new_pad_radius: FloatProperty(name="Disc Radius", translation_context=CTX, default=0.28, min=0.08, max=0.90, step=2, precision=2)
     new_pad_aspect: FloatProperty(
-        name="椭圆长宽比", default=1.00, min=0.35, max=3.50, step=5, precision=2,
-        description="1.0 = 正圆，1.5 ~ 2.5 = 椭圆",
+        name="Aspect Ratio", translation_context=CTX, default=1.00, min=0.35, max=3.50, step=5, precision=2,
+        description="Use 1 for a circle or try 1.5 to 2.5 for an ellipse",
     )
-    new_pad_angle: FloatProperty(name="初始角度°", default=0.0, min=-180.0, max=180.0, step=500, precision=1)
+    new_pad_angle: FloatProperty(name="Initial Angle (°)", translation_context=CTX, default=0.0, min=-180.0, max=180.0, step=500, precision=1)
     pad_visual: EnumProperty(
-        name="圆片视口显示",
+        name="Disc Display", translation_context=CTX,
         items=[
-            ('CLEAN', "极简中心点 (推荐)", "半透明素底 + 细外框 + 醒目涡心点（不影响 3D 皮纹）"),
-            ('RINGS', "调试黑白波纹", "显示内部同心环，便于观察内部网格挤压传导"),
+            ('CLEAN', "Centers", "Show a translucent disc, a thin outline and a distinct whorl center. The 3D ridges are unaffected"),
+            ('RINGS', "Debug Rings", "Show concentric rings to inspect how compression propagates through the disc"),
         ],
         default='CLEAN',
         update=_upd_pad_visual,
     )
     lock_2d_edit: BoolProperty(
-        name="锁定 2D 平面编辑 (Z=0)",
-        description="编辑软体片时，G/R/S 快捷键强制锁定在 XY 平面（R 仅绕 Z 轴），并自动拍平 Z=0；不影响其他 3D 模型",
+        name="Lock Edits to XY", translation_context=CTX,
+        description="Constrain move and scale to XY, rotate around Z and flatten the discs to Z = 0. Other meshes are unaffected",
         default=True,
     )
     live_3d_sync: BoolProperty(
-        name="3D 球形标记 ↔ 2D 空物体实时同步",
-        description="拖动 3D 模型表面的球形标记时实时驱动对应 2D 控制空物体（自动防陷模回写表面）；拖动 2D 空物体时反向同步 3D 标记",
+        name="Sync Markers and Empties", translation_context=CTX,
+        description="Moving a 3D marker drives its 2D control empty and snaps the marker to the surface. Moving the empty updates the marker",
         default=True,
     )
 
     # Section 3: Guide Curves Defaults
     guide_default_influence: FloatProperty(
-        name="默认流向影响力", default=0.75, min=0.0, max=1.0, step=5, precision=2,
-        description="新建流向线的默认影响力（0=纯圆片外扩，0~1=柔和趋势渐变，1.0=强贴线走向）",
+        name="Default Influence", translation_context=CTX, default=0.75, min=0.0, max=1.0, step=5, precision=2,
+        description="Influence for new flow guides. At 0, ridges spread out from discs. At 1, they follow the stroke closely",
     )
     guide_default_falloff: FloatProperty(
-        name="默认影响宽度", default=0.08, min=0.015, max=0.50, step=1, precision=3,
-        description="新建引导线的默认高斯影响半径",
+        name="Default Radius", translation_context=CTX, default=0.08, min=0.015, max=0.50, step=1, precision=3,
+        description="Gaussian influence radius for new guides",
     )
 
     # Section 4: Physics Feel
     hardness: FloatProperty(
-        name="软硬程度", default=0.35, min=0.0, max=1.0, step=2, precision=2,
-        description="回弹与维持初始形状程度（0=纯橡皮泥留痕，0.35=Q弹史莱姆，1.0=硬质快速复位）",
+        name="Hardness", translation_context=CTX, default=0.35, min=0.0, max=1.0, step=2, precision=2,
+        description="How strongly the disc recovers its shape. At 0 it holds dents, at 0.35 it springs back and at 1 it recovers quickly",
         update=_upd_hardness,
     )
     deformability: FloatProperty(
-        name="形变程度", default=0.75, min=0.0, max=1.0, step=2, precision=2,
-        description="受碰撞时通过局部压扁变形吸收的程度（高=深度贴平压扁，低=整盘刚性让位仅微凹）",
+        name="Deformability", translation_context=CTX, default=0.75, min=0.0, max=1.0, step=2, precision=2,
+        description="Higher values let discs flatten on contact. Lower values let each disc move aside with less change in shape",
         update=_upd_deform,
     )
     rot_stiffness: FloatProperty(
-        name="旋转跟随刚度", default=4.0, min=0.0, max=20.0, step=50, precision=1,
-        description="旋转空物体时带动椭圆跟随旋转的刚度（0=自由旋转）",
+        name="Rotation Stiffness", translation_context=CTX, default=4.0, min=0.0, max=20.0, step=50, precision=1,
+        description="How closely the disc follows its control empty as it rotates. Set to 0 for free rotation",
         update=_upd_rot_k,
     )
     iterations: IntProperty(
-        name="物理迭代次数", default=12, min=4, max=36,
-        description="拖动交互可用 8~12 流畅实时，精算定型可用 16~24",
+        name="Solver Iterations", translation_context=CTX, default=12, min=4, max=36,
+        description="Try 8–12 for interactive editing or 16–24 for the final simulation",
         update=_upd_iters,
     )
     disk_gap: FloatProperty(
-        name="盘间预留间距", default=0.035, min=0.0, max=0.25, step=1, precision=3,
-        description="两个软体片挤压后的完整间距（每片自动预留一半）",
+        name="Disc Gap", translation_context=CTX, default=0.035, min=0.0, max=0.25, step=1, precision=3,
+        description="Gap between compressed discs. Each disc reserves half the gap",
         update=_upd_gap,
     )
     enable_wall: BoolProperty(
-        name="启用 UV 外扩围墙碰撞", default=True,
+        name="Enable Wall Collisions", translation_context=CTX, default=True,
         update=_upd_en_wall,
     )
     enable_baffles: BoolProperty(
-        name="启用画笔隔断碰撞", default=True,
+        name="Barrier Collisions", translation_context=CTX, default=True,
         update=_upd_en_baffles,
     )
     baffle_margin: FloatProperty(
-        name="隔断预留间距", default=0.035, min=0.005, max=0.20, step=1, precision=3,
+        name="Barrier Gap", translation_context=CTX, default=0.035, min=0.005, max=0.20, step=1, precision=3,
         update=_upd_baf_margin,
     )
 
     # Section 5: Dual-Channel Preview & L4 Output
     display_mode: EnumProperty(
-        name="3D 模型显示通道",
+        name="Surface Preview", translation_context=CTX,
         items=[
-            ('L4', "L4 高精无接缝皮纹", "使用最近生成的 L4 皮纹高度图。跨 UV 岛接缝时可能断纹"),
-            ('LIVE', "实时 GN 预览", "拖动空物体或 3D 球标记时更新 3D 凹凸预览"),
+            ('L4', "L4 Map", "Use the latest L4 ridge height map. Ridges may break across UV seams"),
+            ('LIVE', "Live GN", "Update the 3D bump preview as you move control empties or markers"),
         ],
         default='L4',
         update=_upd_display_mode,
     )
     # Existing files keep their saved inputs. Only new groups opt in by default.
     preview_auto: BoolProperty(
-        name="自动预览细分", default=False,
-        description="按绑定 UV 岛和最小圆片选择实时采样精度，同一模型共用一次细分",
+        name="Auto Subdivision", translation_context=CTX, default=False,
+        description="Set live sampling from the bound UV island and the smallest disc. Groups on the same mesh share one subdivision step",
         update=_upd_preview_subdiv,
     )
     preview_subdiv: IntProperty(
-        name="手动预览细分", default=0, min=0, max=preview.MAX_LEVEL,
-        description="手动指定预览级别。0 为不加细分，仍受共享模型和面数保护限制",
+        name="Subdivision Level", translation_context=CTX, default=0, min=0, max=preview.MAX_LEVEL,
+        description="Set a manual preview level. Zero adds no subdivision. Shared mesh and face count limits still apply",
         update=_upd_preview_subdiv,
     )
     preview_effective: IntProperty(default=0)
     preview_note: StringProperty(default="")
     fill_mode: EnumProperty(
-        name="L4 铺满模式",
+        name="L4 Fill Mode", translation_context=CTX,
         items=[
-            ('WALL', "铺满外扩围墙内", "沿挤压方向场和引导线在外扩碰撞墙内生成纹路"),
-            ('FULL', "全 UV 画布铺满", "平滑外推铺满整个 [0,1]x[0,1] UV 画布"),
-            ('DISKS', "仅圆片与夹缝", "仅显示软体片覆盖区域与相邻片间三叉汇合"),
+            ('WALL', "Inside Wall", "Generate ridges inside the expanded wall using the compression field and flow guides"),
+            ('FULL', "Full UV Canvas", "Extend the field smoothly over the entire 0–1 UV square"),
+            ('DISKS', "Discs and Gaps", "Show ridges only on the discs and at junctions between adjacent discs"),
         ],
         default='WALL',
     )
     wall_align: FloatProperty(
-        name="围墙切向引导", default=0.15, min=0.0, max=1.0, step=5, precision=2,
-        description="外围纹路贴合外扩墙边缘弯曲的强度（0=完全自由流过边缘）",
+        name="Wall Alignment", translation_context=CTX, default=0.15, min=0.0, max=1.0, step=5, precision=2,
+        description="Bend outer ridges to follow the wall. At 0, ridges can cross the boundary freely",
     )
     ridge_density: FloatProperty(
-        name="脊线密度", default=48.0, min=15.0, soft_max=200.0, max=400.0, step=100, precision=1,
-        description="每模拟世界单位的脊线圈数（可突破 100 最高达 400，超密时建议提高自动分辨率上限）",
+        name="Ridge Density", translation_context=CTX, default=48.0, min=15.0, soft_max=200.0, max=400.0, step=100, precision=1,
+        description="Ridge cycles per simulation unit, up to 400. Raise the resolution limit for denser ridges",
         update=_upd_bump_params,
     )
     auto_res: BoolProperty(
-        name="自动高清防锯齿", default=True,
-        description="按脊线密度自动匹配贴图分辨率，确保每条脊线 ~7.8 像素无锯齿",
+        name="Auto Resolution", translation_context=CTX, default=True,
+        description="Match the resolution to ridge density, aiming for about 7.8 pixels between ridge crests",
     )
     auto_res_cap: EnumProperty(
-        name="自动分辨率上限",
+        name="Resolution Limit", translation_context=CTX,
         items=[
-            ('1600', "1600 px (快速)", "最高 1600x1600，生成快"),
-            ('2048', "2048 px (推荐)", "最高 2048x2048，兼顾速度与细腻度"),
-            ('3072', "3072 px (高精)", "最高 3072x3072，适合高密度掌纹/脚纹"),
-            ('4096', "4096 px (超精)", "最高 4096x4096，适合极密局部 UV 岛（耗时稍长）"),
+            ('1600', "1600 px (Fast)", "Up to 1600 × 1600 for quick tests"),
+            ('2048', "2048 px (Recommended)", "Up to 2048 × 2048 for a balance of speed and detail"),
+            ('3072', "3072 px (Fine)", "Up to 3072 × 3072 for dense palm and sole ridges"),
+            ('4096', "4096 px (Ultra)", "Up to 4096 × 4096 for very dense detail on small islands. Takes longer to compute"),
         ],
         default='2048',
     )
-    manual_res: IntProperty(name="手动贴图尺寸", default=1024, min=256, max=4096, step=64)
+    manual_res: IntProperty(name="Map Size", translation_context=CTX, default=1024, min=256, max=4096, step=64)
     gabor_mode: EnumProperty(
-        name="Gabor 迭代策略", default='AUTO',
-        items=[('AUTO', "自动", "兼容旧版。按皮纹密度提高迭代次数，并保留你设置的下限"),
-               ('MANUAL', "手动", "严格按设定次数执行。低次数更快，可能出现断纹")])
-    gabor_iters: IntProperty(name="Gabor 迭代次数", default=22, min=8, max=50)
+        name="Gabor Iteration Mode", translation_context=CTX, default='AUTO',
+        items=[('AUTO', "Auto", "Increase passes with ridge density, using the specified minimum as in earlier versions"),
+               ('MANUAL', "Manual", "Use exactly the specified number of passes. Fewer passes are faster but may leave gaps")])
+    gabor_iters: IntProperty(name="Gabor Iterations", translation_context=CTX, default=22, min=8, max=50)
     l4_flow: EnumProperty(
-        name="纹路衔接", default='CLASSIC',
-        items=[('CLASSIC', "经典", "沿用 v1.4.3 的效果。修改后刷新 L4"),
-               ('ELASTIC', "弹性", "协调弯头和相邻流线的方向、间距与接触变形。修改后刷新 L4")])
+        name="Ridge Transitions", translation_context=CTX, default='CLASSIC',
+        items=[('CLASSIC', "Classic", "Use the v1.4.3 behavior. Refresh L4 to apply"),
+               ('ELASTIC', "Elastic", "Adjust direction, spacing and compression between turns and adjacent flow guides. Refresh L4 to apply")])
     l4_pressure: FloatProperty(
-        name="挤压力", default=1.0, min=0.0, max=2.0, precision=2, step=5,
-        description="影响范围相交时让两侧纹路退让。0 仍协调纹路衔接，1 为推荐值。修改后刷新 L4")
+        name="Pressure", translation_context=CTX, default=1.0, min=0.0, max=2.0, precision=2, step=5,
+        description="Let overlapping influence regions push ridges apart. At 0, transitions still align. Try 1 to start. Refresh L4 to apply")
     hairpin_note: StringProperty(default="", options={'SKIP_SAVE'})
     hairpin_outer: FloatProperty(
-        name="外部竖纹量", default=0.0, min=0.0, max=1.0, precision=3, step=1,
-        description="从回弯外侧向内增加竖纹。内部竖纹量为 0 时保留弯心圆弧。两者同时增大时优先保留内部设置。调节后刷新 L4",
+        name="Outer Ridges", translation_context=CTX, default=0.0, min=0.0, max=1.0, precision=3, step=1,
+        description="Add straight ridges from the outside of a hairpin turn inward. At zero inner amount, the core stays curved. Inner ridges take priority. Refresh L4 to apply",
     )
     hairpin_split: FloatProperty(
-        name="发卡弯竖纹量", default=0.0, min=0.0, max=1.0, precision=3, step=1,
-        description="0 让弯内脊线逐层回转，向右拖动使中间的竖纹逐渐增多并向弯顶延伸。调节后刷新 L4",
+        name="Hairpin Ridges", translation_context=CTX, default=0.0, min=0.0, max=1.0, precision=3, step=1,
+        description="At 0, ridges form nested curves inside a hairpin. Increase to add more straight ridges toward the tip. Refresh L4 to apply",
     )
     bump_strength: FloatProperty(
-        name="凹凸强度", default=0.90, min=0.0, max=2.0, step=5, precision=2,
+        name="Bump Strength", translation_context=CTX, default=0.90, min=0.0, max=2.0, step=5, precision=2,
         update=_upd_bump_params,
     )
     bump_distance: FloatProperty(
-        name="凹凸深度", default=0.020, min=0.001, max=0.15, step=1, precision=3,
+        name="Bump Distance", translation_context=CTX, default=0.020, min=0.001, max=0.15, step=1, precision=3,
         update=_upd_bump_params,
     )
     compact_pack: BoolProperty(
-        name="无损压缩内嵌贴图", default=True,
-        description="对 1024 及以上的浮点 L4 尝试 EXR ZIP。使用临时文件，仅在更小时替换原生打包")
+        name="Compress Packed Map", translation_context=CTX, default=True,
+        description="Try lossless ZIP compression in a temporary EXR for float L4 maps of 1024 px or larger. Use it only if smaller than the default packed image")
     auto_pack: BoolProperty(
-        name="自动打包贴图进工程", default=True,
-        description="刷新 L4 贴图后自动 pack 进 .blend，防止重启 Blender 贴图变黑",
+        name="Auto Pack L4", translation_context=CTX, default=True,
+        description="Pack the L4 map into the .blend after a refresh so the texture remains available when the file reopens",
     )

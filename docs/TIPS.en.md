@@ -2,7 +2,7 @@
 
 # Tips and troubleshooting for hands and feet
 
-Use this guide to lay out UVs, position whorls, steer ridges and connect materials. For a first test, [generate a height map on a plane](../slime2d_skin/README.md#make-a-first-map). Chinese labels match the controls in Blender.
+Use this guide to lay out UVs, position whorls, steer ridges and connect materials. For a first test, [generate a height map on a plane](../slime2d_skin/README.md#make-a-first-map). The button names here match the English interface in **v1.6.0**. If a button looks shorter, widen the Slime2D sidebar.
 
 > [!WARNING]
 > **Work in a separate copy.** Blender may crash while RidgeFlow is running. Save the original, then use **File → Save As** and check that you have the copy open before generating materials.
@@ -27,7 +27,7 @@ Use this guide to lay out UVs, position whorls, steer ridges and connect materia
 
 For a foot, decide which stretch of skin you want to keep continuous from the toe pads to the ball of the foot. Route seams away from that area wherever the topology allows. For a hand, follow the same steps with the wrist and fingernails.
 
-![Five separate seams run from five nail loops to one wrist or ankle loop](media/seams.svg)
+![Five separate seams run from five nail loops to one wrist or ankle loop](media/seams.en.svg)
 
 *The diagram shows connectivity. Choose the actual paths along the edges of your mesh.*
 
@@ -48,14 +48,14 @@ If one island has its own texture, try using **70–80%** of the canvas height f
 
 **Check the selection**　For a sole, activate the UV layer you use for ridges on the target mesh. Enter Edit Mode, deselect everything and select just one face on the sole.
 
-- **For a new group**, keep that face selected while creating the simulation.
-- **After editing UVs in an existing group**, keep the group and click **更新指定 UV 岛与外扩墙** in ①. To use an index instead, check **UV 岛编号** in Object Mode before updating.
+- **For a new group**, keep that face selected and click **Create First Simulator**. If you already have an empty group, click **Create 2D Simulator** in ①.
+- **After editing UVs in an existing group**, click **Update UV Island and Wall** in **① Target and UVs**. To select by number, switch to Object Mode, set **UV Island**, then click **Update UV Island and Wall**.
 
 Check that the gold outline follows the island containing the sole. If you moved or scaled the UVs, check the discs and guides, adjust them if needed and refresh L4.
 
 ## Placing whorls
 
-Try one small disc on each toe pad and a larger ellipse on the ball of the foot. Place the 3D cursor at a whorl center and click **+ 3D 游标放片** in ②. Use guides to connect the arch and heel. For a guides-only layout, remove every disc.
+Try one small disc on each toe pad and a larger ellipse on the ball of the foot. Place the 3D cursor at a whorl center and click **Add at Cursor** in ②. Use guides to connect the arch and heel. For a guides-only layout, remove every disc.
 
 ### Adjust ridge spacing and whorl position on one toe
 
@@ -71,14 +71,14 @@ Try one small disc on each toe pad and a larger ellipse on the ball of the foot.
 
 **Why it happens**　Edit Mode changes the disc mesh. Leaving with Tab alone can leave its control empty and 3D marker at their old positions. Playback may still use the previous simulation state.
 
-**Steps**　Click **进入 2D 顶视编辑捏形** in ②. Hover over a disc and press **L** to select its connected mesh. Move, rotate, scale or use Proportional Editing to reshape it. The simulation depends on the original vertex layout, so keep the disc topology intact. Use the panel to add or remove whole discs.
+**Steps**　Click **Edit Discs in Top View** in ②. Hover over a disc and press **L** to select its connected mesh. Move, rotate, scale or use Proportional Editing to reshape it. The simulation depends on the original vertex layout, so keep the disc topology intact. Use **Add Disc** and **Remove Disc** for whole discs.
 
-Finish with **退出编辑并同步空物体**. If you already pressed Tab to leave Edit Mode, choose the button that matches your last edit.
+Finish with **Finish and Sync Empties**. If you already pressed Tab to leave Edit Mode, choose the button that matches your last edit.
 
 | Last edit | Button in ② | What moves |
 | --- | --- | --- |
-| Reshaped discs in Edit Mode | **空物体 → 圆片** | Control empties and 3D markers move to the new disc centers. |
-| Placed control empties in Object Mode | **圆片 → 空物体** | The starting position and rotation of each disc follow its control. |
+| Reshaped discs in Edit Mode | **Align Empties** | Control empties and 3D markers move to the new disc centers. |
+| Placed control empties in Object Mode | **Align Discs** | The starting position and rotation of each disc follow its control. |
 
 ## Guides and turns
 
@@ -86,7 +86,7 @@ Finish with **退出编辑并同步空物体**. If you already pressed Tab to le
 
 **Likely cause**　The 3D curve and its 2D controls are linked by projection. Editing gives a preview. Finishing the edit updates the projection and collision edges from the final stroke.
 
-**Steps**　Select the 3D curve or its 2D control curve and press **Tab**. Move control points or adjust Bézier handles to round the tip. Finish in ③ with **完成 3D 画笔并同步到 2D** for a 3D edit or **完成 2D 画笔并同步到 3D** for a 2D edit.
+**Steps**　Select the 3D curve or its 2D control curve and press **Tab**. Move control points or adjust Bézier handles to round the tip. Finish in ③ with **Finish 3D and Sync to 2D** for a 3D edit or **Finish 2D and Sync to 3D** for a 2D edit.
 
 ### Control points jump in 2D
 
@@ -98,23 +98,23 @@ Finish with **退出编辑并同步空物体**. If you already pressed Tab to le
 
 **Why it happens**　A single stroke can block discs and steer ridges. A barrier with nonzero influence can still change the surrounding pattern.
 
-**Steps**　Keep **作为物理隔断板** enabled and set **流向影响力** on the selected line to **0**. For a little steering, increase it gradually toward 0.3. Replay from the start to check the collision, then refresh L4 for the pattern.
+**Steps**　Select the line in ③, leave **Use as Collision Barrier** enabled and set **Influence** to **0**. For a little steering, increase it gradually toward 0.3. Replay from the start to check the collision, then refresh L4 for the pattern.
 
 ### Ridges do not follow the guide closely
 
-**Likely cause**　The guide’s **流向影响力** (influence) may be too low. The ridges still tend to spread outward from the discs along their original paths.
+**Likely cause**　The selected guide’s **Influence** may be too low. The ridges still tend to spread outward from the discs along their original paths.
 
-**Steps**　Keep the stroke and finish syncing. In ③, select the existing guide and gradually raise **流向影响力** under **当前线**. **默认流向影响力** applies only to new guides. In ⑤, choose **L4 高精无接缝皮纹** and either **铺满外扩围墙内** (inside the expanded wall) or **全 UV 画布铺满** (full canvas). Refresh L4 after each change and wait for it to finish before comparing the same bend.
+**Steps**　Keep the stroke and finish syncing. Select the existing guide. In ③, look for its name under **Guide** and gradually raise **Influence**. **Default Influence** applies only to new guides. In ⑤, set **Preview** to **L4 Map** and **Fill** to **Inside Wall** or **Full UV Canvas**. Click **Refresh L4 Height Map** after each change and wait for it to finish before comparing the same bend.
 
 **With no discs**　When the full canvas has no other direction reference, each participating guide supplies its full direction. Influence acts much like a switch. Set it to 0 to disable steering, adjust the width, or add a disc for a reference direction. Phase locking and turn controls use separate criteria.
 
-If the ridges already follow the turn but the stroke falls between two ridges, try adjusting the phase. With the selected guide’s influence at **0.5 or higher**, enable **贴线对齐相位** and refresh L4 to encourage a ridge crest to sit on the stroke.
+If the ridges already follow the turn but the stroke falls between two ridges, try adjusting the phase. With the selected guide’s influence at **0.5 or higher**, enable **Align Ridge Crest to Guide** and refresh L4 to encourage a ridge crest to sit on the stroke.
 
 ### Adjust ridge density around a turn
 
-**How it works**　At a fixed guide width (**影响宽度**), increasing density brings more ridges within the guide’s reach. This gives the pattern more room to change direction and blend into neighboring ridges around a bend.
+**How it works**　With **Influence Radius** held constant, increasing density brings more ridges within the guide’s reach. This gives the pattern more room to change direction and blend into neighboring ridges around a bend.
 
-**Suggested settings**　If only a few ridges fit in the bend, leave the stroke, influence and width unchanged. In ⑤, increase ridge density (**脊线密度**) to about **100**, refresh L4 and compare the same bend.
+**Suggested settings**　If only a few ridges fit in the bend, leave the stroke, influence and width unchanged. In ⑤, raise **Density (max 400)** to about **100**, refresh L4 and compare the same bend.
 
 For fingerprints, palms and soles, try **200–230** as a starting range. Adjust for UV coverage and the desired spacing. The slider stops at 200. Click the field to enter a higher value.
 
@@ -128,14 +128,14 @@ Initial maps at 2048 pixels and above run in the background. A single 4096² flo
 
 **Why it happens**　The inner control works outward from the center. The outer control works inward from the sides and is available only in Elastic mode.
 
-**Steps**　Choose Elastic (**弹性**) and change one value at a time.
+**Steps**　In ⑤, select **L4 Map** and **Elastic**. Change one value at a time.
 
 ![One arch-shaped guide, nested inner curves and straighter ridges reaching up toward the tip](media/hairpin.jpg)
 
-- **Extend the inner ridges toward the tip.** Leave the outer amount (**外部竖纹量**) at 0. Increase the inner amount (**内部竖纹量**) from 0 to 1. The image shows the guide, the result at 0 and the result at 1.
-- **Keep the curved center and straighten the outside.** Try an inner amount of **0** and an outer amount of **0.5**.
+- **Extend the inner ridges toward the tip.** Leave **Outer Ridges** at **0**. Increase **Inner Ridges** from **0** to **1**. The image shows the guide, the result at 0 and the result at 1.
+- **Keep the curved center and straighten the outside.** Set **Inner Ridges** to **0** and **Outer Ridges** to **0.5**.
 
-Export any result you want to keep before refreshing. Wait for L4 to finish before comparing. **本次无接触** describes disc contact. If the detected turn count is zero, there is no turn to adjust. Try longer straight sides and a rounder tip, then sync and refresh. Run the [hairpin test](../slime2d_skin/README.md#hairpin-test) on a plane.
+Export any result you want to keep before refreshing. Wait for L4 to finish before comparing. The message “No contact, so no pressure was applied.” refers to disc contact. If the detected turn count is zero, there is no turn to adjust. Try longer straight sides and a rounder tip, then sync and refresh. Run the [hairpin test](../slime2d_skin/README.md#hairpin-test) on a plane.
 
 ## Working with existing materials
 
@@ -145,7 +145,7 @@ Export any result you want to keep before refreshing. Wait for L4 to finish befo
 
 **Steps**　Check the active group in ⓪ and the material notice in ①. In the Shader Editor for the material on the selected faces, press **Shift + A** and search for `Slime2D`. Match the full name of the group's `RidgeBump` node.
 
-Feed the existing normal chain into `Base Normal` and connect the group's `Normal` output to the shader's Normal input. Leave `Base Normal` empty if there was no previous connection. Switch to Live and move a disc to check that the correct area responds.
+Feed the existing normal chain into `Base Normal` and connect the group's `Normal` output to the shader's Normal input. Leave `Base Normal` empty if there was no previous connection. Switch to **Live GN** and move a disc to check that the correct area responds.
 
 ### The exported texture is offset or the relief looks wrong
 
@@ -166,13 +166,13 @@ The base material, masks and ridges may use different UV layers. If a texture sh
 
 **Likely cause**　Live estimates the pattern between samples on the mesh. On large faces, tight curves can appear to break into straight segments along triangle edges.
 
-**Steps**　Check **自动预览细分** in ⑤. More subdivision means more faces to process. If playback slows down, disable it and try manual level 6 or 5. Check final detail in a refreshed L4 map.
+**Steps**　Enable **Auto Subdivision** in ⑤. More subdivision means more faces to process. If playback slows down, disable it and set **Subdivision Level** to 6 or 5. Check final detail in a refreshed L4 map.
 
 ### Diagonal lines remain in the render after an L4 refresh
 
 **Likely cause**　On a sharply curving surface, the ridge direction can change at different rates across neighboring triangles. Strong bump shading emphasizes these transitions. UV stretching or folds can also leave a visible boundary.
 
-**Steps**　Keep the camera and lighting fixed. For the group’s `Normal` output, lower **凹凸强度**. For a `Height` output or exported map feeding an external Bump node, lower that node’s Strength. Changing material strength alone requires no L4 refresh. If the line persists, check the local UVs and mesh.
+**Steps**　Keep the camera and lighting fixed. For the group’s `Normal` output, lower **Bump Strength**. For a `Height` output or exported map feeding an external Bump node, lower that node’s Strength. Changing material strength alone requires no L4 refresh. If the line persists, check the local UVs and mesh.
 
 ## Before texture painting
 
@@ -180,7 +180,7 @@ The base material, masks and ridges may use different UV layers. If a texture sh
 
 **Why it happens**　In this workflow, the 2D simulation area and the model share UV coordinates. If a brush stroke over the visible simulation area writes to the same pixels on the same texture the model uses, the color also appears on the corresponding part of the model.
 
-**Steps**　Refresh L4 and check the result. Before painting, click the group’s eye icon (**休眠/隐藏模拟区**) in ⓪ to hide the simulation area and 3D markers. Check the active object and paint target. To resume ridge editing, click **已休眠（点此唤醒编辑）**.
+**Steps**　Refresh L4 and check the result. Before painting, click the group’s eye icon (**Freeze and Hide Simulation**) in ⓪ to hide the simulation area and 3D markers. Check the active object and paint target. To resume ridge editing, click **Frozen · Click to Unfreeze** next to the group ID, or **Frozen · Unfreeze** in a narrow sidebar.
 
 > A copied project may still reference the original external texture files. To protect the originals, save separate image copies and check that you are painting on the copies.
 

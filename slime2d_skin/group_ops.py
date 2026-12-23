@@ -5,6 +5,7 @@
 """Create, reset and remove simulation groups and update their walls."""
 
 import bpy
+from .i18n import CTX, iface, report_detail, rpt
 from mathutils import Vector
 from bpy.props import BoolProperty
 from . import (
@@ -32,8 +33,9 @@ from .texture_ops import (
 
 class SLIME2D_OT_add_group(bpy.types.Operator):
     bl_idname = "slime2d.add_group"
-    bl_label = "新建独立模拟分组"
-    bl_description = "新建一个完全独立的模拟分组（独立软体、碰撞墙、引导线、节点组与 L4 贴图，互不覆盖）"
+    bl_label = "Add Simulation Group"
+    bl_translation_context = CTX
+    bl_description = "Create a group with its own discs, wall, guides, node groups and L4 map"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -47,28 +49,29 @@ class SLIME2D_OT_add_group(bpy.types.Operator):
             g.target_obj = act
             g.name = f"{gid} · {act.name}"
         else:
-            g.name = f"模拟组 {gid}"
+            g.name = iface("Group {}", gid)
         sc.slime2d_active_idx = len(sc.slime2d_groups) - 1
         _reset_sync_snap()
-        self.report({'INFO'}, f"已新建独立模拟分组 '{g.name}'")
+        self.report({'INFO'}, rpt("Created simulation group '{}'.", g.name))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_remove_group(bpy.types.Operator):
     bl_idname = "slime2d.remove_group"
-    bl_label = "删除当前模拟分组"
-    bl_description = "仅清理当前模拟分组名下由插件创建的对象与集合（自动保护用户物体、子集合与外部引用的贴图/材质）"
+    bl_label = "Remove Simulation Group"
+    bl_translation_context = CTX
+    bl_description = "Remove only RidgeFlow resources in this group. Keep user objects, child collections and externally used images and materials"
     bl_options = {'REGISTER', 'UNDO'}
 
-    restore_material: BoolProperty(name="恢复本组接入前的法线与预览材质槽", default=False,
+    restore_material: BoolProperty(name="Restore original normal links and preview material slots", translation_context=CTX, default=False,
                                    options={'SKIP_SAVE'})
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self, width=460)
 
     def draw(self, context):
-        self.layout.label(text="默认保留成品材质、凹凸节点、图像和遮罩。", icon='INFO')
-        self.layout.label(text="再次创建可能叠加效果。已改动、共享或来源不明的接线会保留。")
+        self.layout.label(text=iface("Keep materials, bump nodes, images and masks by default."), icon='INFO', translate=False)
+        self.layout.label(text=iface("Effects may stack. Edited, shared or unverified links are kept."), translate=False)
         self.layout.prop(self, "restore_material")
 
     def execute(self, context):
@@ -108,7 +111,7 @@ class SLIME2D_OT_remove_group(bpy.types.Operator):
                 try:
                     sc.collection.children.unlink(sim_col)
                 except RuntimeError:
-                    self.report({'ERROR'}, "无法解除共享集合链接，已保留本场景的分组。")
+                    self.report({'ERROR'}, rpt("Could not unlink the shared collection. Kept this scene's group."))
                     return {'CANCELLED'}
             for attr in (
                 "sim_col_ref", "ctrl_col_ref", "guide_col_ref", "guide3d_col_ref", "mark_col_ref",
@@ -120,7 +123,7 @@ class SLIME2D_OT_remove_group(bpy.types.Operator):
             sc.slime2d_groups.remove(idx)
             sc.slime2d_active_idx = max(0, min(len(sc.slime2d_groups) - 1, idx - 1))
             _reset_sync_snap()
-            self.report({'INFO'}, f"已移除当前场景分组 '{gname}' 引用（关联集合/物体/修改器仍被其他场景共享，已完整保留）")
+            self.report({'INFO'}, rpt("Removed the link to '{}' from this scene. Kept the collections, objects and modifiers shared with other scenes.", gname))
             return {'FINISHED'}
 
         # Identify the UV transfer modifier by its node group reference.
@@ -190,12 +193,12 @@ class SLIME2D_OT_remove_group(bpy.types.Operator):
         preview.update(sc, target)
         _reset_sync_snap()
         if protected_log:
-            shown = "、".join(protected_log[:4])
+            shown = ", ".join(report_detail(item) for item in protected_log[:4])
             if len(protected_log) > 4:
-                shown += f" 等 {len(protected_log)} 项"
-            self.report({'WARNING'}, f"已删除模拟分组 '{gname}'；已保留副本或外部引用项：{shown}")
+                shown += rpt(" ({} items in total)", len(protected_log))
+            self.report({'WARNING'}, rpt("Removed group '{}'. Kept copies or externally referenced items: {}", gname, shown))
         else:
-            self.report({'INFO'}, f"已安全删除模拟分组 '{gname}'")
+            self.report({'INFO'}, rpt("Safely removed group '{}'.", gname))
         return {'FINISHED'}
 
 
@@ -275,8 +278,9 @@ def _bind_mask(cfg, target):
 
 class SLIME2D_OT_create_simulator(bpy.types.Operator):
     bl_idname = "slime2d.create_simulator"
-    bl_label = "一键创建 2D 挤压模拟器 (默认3圆片)"
-    bl_description = "换模型会自动建组。同一组重置需要确认。创建后停在第 40 帧，高分辨率贴图在后台生成"
+    bl_label = "Create 2D Simulator"
+    bl_translation_context = CTX
+    bl_description = "Start with three discs. Changing meshes creates a new group. Confirm before resetting an existing group. Simulation stops at frame 40. Large maps run in the background"
     bl_options = {'REGISTER', 'UNDO'}
 
     reset_existing: BoolProperty(default=False, options={'SKIP_SAVE', 'HIDDEN'})
@@ -287,7 +291,7 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
             refs = ownership.collect_other_group_refs(scene, cfg)
             if (cfg.sim_col_ref in refs["collections"] or cfg.slime_obj_ref in refs["objects"]
                     or cfg.wall_exp_ref in refs["objects"]):
-                self.report({'WARNING'}, "多个场景共用此模拟器，无法单独重置。请新建独立分组。")
+                self.report({'WARNING'}, rpt("Several scenes share this simulator. Create an independent group to reset it separately."))
                 return False
         return True
 
@@ -300,15 +304,15 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
                 return {'CANCELLED'}
             self.reset_existing = True
             return context.window_manager.invoke_confirm(
-                self, event, title="重置当前组为三个圆片？",
-                message="会替换现有圆片、控制点、模拟和 L4。需要保留时请新建组。",
-                confirm_text="确认重置")
+                self, event, title=iface("Reset this group to three discs?"),
+                message=iface("This replaces its discs, controls, simulation and L4 map. Create a new group to keep them."),
+                confirm_text=iface("Reset Group"))
         return self.execute(context)
 
     def execute(self, context):
         sc = context.scene
         if l4_jobs.busy() or _writes_paused():
-            self.report({'WARNING'}, "请先完成渲染或取消正在运行的 L4 任务。")
+            self.report({'WARNING'}, rpt("Wait for the render to finish or cancel the active L4 job first."))
             return {'CANCELLED'}
         cfg = get_active_group(sc, allow_mutate=False)
         act = context.active_object
@@ -319,14 +323,14 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
         new_group = built and target != cfg.target_obj
         if built and not new_group:
             if not self.reset_existing:
-                self.report({'WARNING'}, "该组已创建，重置前需要明确确认。")
+                self.report({'WARNING'}, rpt("This group already exists. Confirm the reset first."))
                 return {'CANCELLED'}
             if not self._can_reset(sc, cfg):
                 return {'CANCELLED'}
         try:
             islands, picked = _validate_island(target, context, cfg.island_idx if cfg and not new_group else 0)
         except (ValueError, RuntimeError) as error:
-            self.report({'WARNING'}, str(error))
+            self.report({'WARNING'}, report_detail(error))
             return {'CANCELLED'}
         if context.mode == 'EDIT_MESH':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -341,7 +345,7 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
             cfg = get_active_group(sc, auto_create=True)
         cfg.target_obj = target
         cfg.bound_target = target
-        if cfg.name.startswith("模拟组 "):
+        if cfg.name in {f"模拟组 {cfg.gid}", f"Group {cfg.gid}"}:
             cfg.name = f"{cfg.gid} · {target.name}"
         if cfg.is_frozen:
             cfg.is_frozen = False
@@ -533,7 +537,7 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
                 l4_jobs.start(_read_job(), _read_job, _finish_job)
                 if not img.packed_file and not img.is_dirty:
                     cfg.l4_status_msg = "首次 L4 尚未生成，当前为空白占位图。取消后可降低分辨率再刷新。"
-                self.report({'INFO'}, "模拟器停在第 40 帧，首次 L4 正在后台生成，完成后请保存工程。")
+                self.report({'INFO'}, rpt("Simulation stopped at frame 40. The first L4 map is running in the background. Save the project when it finishes."))
                 return {'FINISHED'}
             img_out, ms = l4_synth.synthesize_l4_texture(
                 slime_ob, wall_ob, img.name,
@@ -550,22 +554,23 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
             )
         except Exception as exc:
             cfg.l4_status_msg = "模拟器已创建，首次 L4 生成失败，请检查外扩墙、分辨率和打包设置后刷新。"
-            self.report({'WARNING'}, cfg.l4_status_msg + f" ({type(exc).__name__})")
+            self.report({'WARNING'}, report_detail(cfg.l4_status_msg) + f" ({type(exc).__name__})")
             return {'FINISHED'}
         _adopt_height(cfg, img_out)
         cfg.hairpin_note = _hairpin_note(cfg, l4_status)
         pack_warn = _apply_l4_pack_status(cfg, l4_status)
 
-        base_msg = f"[{cfg.gid}] 已为 '{target.name}' UV({cfg.active_uv_name}) 岛 #{cfg.island_idx}/{n_isl} 创建独立模拟器，已模拟至第 40 帧（L4 32位浮点 {_passes(cfg)} 次，{ms:.0f}ms）"
+        base_msg = rpt("[{}] Created a simulator for '{}' on UV map '{}', island #{}/{}. Simulated to frame 40. L4 float32, {} passes, {:.0f} ms.", cfg.gid, target.name, cfg.active_uv_name, cfg.island_idx, n_isl, _passes(cfg), ms)
         warns = []
         if mat_rep["status"] in ('MANUAL_REQUIRED', 'PARTIAL'):
-            warns.append(f"材质需手动接入：{' '.join(mat_rep['messages'])}")
+            warns.append(rpt("Connect the material manually. {}", report_detail(' '.join(mat_rep['messages']))))
         if pack_warn:
-            warns.append(pack_warn)
+            warns.append(report_detail(pack_warn))
         if warns:
-            self.report({'WARNING'}, f"{base_msg}；" + "；".join(warns))
+            self.report({'WARNING'}, " ".join([base_msg, *warns]))
         elif mat_rep["localized_mats"]:
-            self.report({'INFO'}, f"{base_msg}；{' '.join(m for m in mat_rep['messages'] if '共用' in m)}")
+            shared = (report_detail(m) for m in mat_rep['messages'] if '共用' in m)
+            self.report({'INFO'}, " ".join([base_msg, *shared]))
         else:
             self.report({'INFO'}, base_msg)
         return {'FINISHED'}
@@ -573,17 +578,18 @@ class SLIME2D_OT_create_simulator(bpy.types.Operator):
 
 class SLIME2D_OT_recalculate_preview(bpy.types.Operator):
     bl_idname = "slime2d.recalculate_preview"
-    bl_label = "重算预览细分"
-    bl_description = "按当前绑定岛与圆片重算细分，无需重建模拟器或刷新 L4"
+    bl_label = "Recalculate Subdivision"
+    bl_translation_context = CTX
+    bl_description = "Recalculate live subdivision from the bound island and discs without rebuilding the simulator or refreshing L4"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
         if not cfg or not cfg.target_obj or not cfg.uv_transfer_ng_ref:
-            self.report({'WARNING'}, "请先创建模拟器")
+            self.report({'WARNING'}, rpt("Create a simulator first."))
             return {'CANCELLED'}
         if cfg.target_obj.data.is_editmode:
-            self.report({'WARNING'}, "请先退出目标网格的编辑模式")
+            self.report({'WARNING'}, rpt("Leave Edit Mode on the target mesh first."))
             return {'CANCELLED'}
         _upd_preview_subdiv(cfg, context)
         return {'FINISHED'}
@@ -591,14 +597,15 @@ class SLIME2D_OT_recalculate_preview(bpy.types.Operator):
 
 class SLIME2D_OT_update_uv_wall(bpy.types.Operator):
     bl_idname = "slime2d.update_uv_wall"
-    bl_label = "更新指定 UV 岛与外扩墙"
-    bl_description = "按当前分组的 UV 岛编号和缩放/外扩值重建 2D 碰撞墙（保留全部圆片与引导线）"
+    bl_label = "Update UV Island and Wall"
+    bl_translation_context = CTX
+    bl_description = "Rebuild the collision wall using this group's island, wall scale and offset. Keep discs and guides"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
         if cfg is None:
-            self.report({'WARNING'}, "请先创建模拟分组。")
+            self.report({'WARNING'}, rpt("Create a simulation group first."))
             return {'CANCELLED'}
         if not _pads_ready(self, cfg):
             return {'CANCELLED'}
@@ -606,12 +613,12 @@ class SLIME2D_OT_update_uv_wall(bpy.types.Operator):
         guid = cfg.group_uid
         target, sim_col = cfg.target_obj, _get_sim_col(cfg)
         if not sim_col or not target or cfg.bound_target != target:
-            self.report({'WARNING'}, "未找到有效的模拟绑定，请先创建本组。")
+            self.report({'WARNING'}, rpt("No valid simulation binding. Create the simulator for this group first."))
             return {'CANCELLED'}
         try:
             islands, picked = _validate_island(target, context, cfg.island_idx)
         except (ValueError, RuntimeError) as error:
-            self.report({'WARNING'}, str(error))
+            self.report({'WARNING'}, report_detail(error))
             return {'CANCELLED'}
         if context.mode == 'EDIT_MESH':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -699,5 +706,5 @@ class SLIME2D_OT_update_uv_wall(bpy.types.Operator):
                 existing_col_3d=col_3d, existing_guide_col=_get_guide_col(cfg),
             )
             _sync_baffle_to_solver(cfg)
-        self.report({'INFO'}, f"[{cfg.gid}] 已更新 UV 岛 #{cfg.island_idx} 碰撞墙")
+        self.report({'INFO'}, rpt("[{}] Updated the wall for UV island #{}.", cfg.gid, cfg.island_idx))
         return {'FINISHED'}

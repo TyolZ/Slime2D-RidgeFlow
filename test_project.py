@@ -73,7 +73,7 @@ def test_project(rf):
     try:
         assert op.export_l4(filepath=str(output.with_suffix(".jpg")), export_format='PNG_16') == {'CANCELLED'}
     except RuntimeError as exc:
-        assert "已存在" in str(exc), exc
+        assert "file already exists" in str(exc), exc
     assert output.read_bytes() == b"keep"
     assert op.export_l4(filepath=str(home / "test.exr"), export_format='EXR_32') == {'FINISHED'}
     assert (home / "test.exr").stat().st_size > 0 and scene.view_settings.exposure == 1.25

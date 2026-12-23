@@ -5,6 +5,7 @@
 """L4 replay, synthesis, asynchronous result adoption and packing."""
 
 import bpy
+from .i18n import CTX, report_detail, rpt
 from bpy.props import BoolProperty
 from . import diagnostics, pad_ops, l4_synth, guide_ops, surface_map, ownership, l4_jobs
 from .bindings import (
@@ -66,8 +67,9 @@ def _apply_l4_pack_status(cfg, l4_status):
 
 class SLIME2D_OT_retry_pack_l4(bpy.types.Operator):
     bl_idname = "slime2d.retry_pack_l4"
-    bl_label = "重新打包 L4 贴图"
-    bl_description = "将当前分组内存中已生成的 L4 高度图重新打包进 .blend 工程文件"
+    bl_label = "Repack L4 Map"
+    bl_translation_context = CTX
+    bl_description = "Pack this group's current L4 height map into the .blend"
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
@@ -75,24 +77,25 @@ class SLIME2D_OT_retry_pack_l4(bpy.types.Operator):
             return {'CANCELLED'}
         img = _get_l4_img(cfg)
         if l4_jobs.busy() or not ownership.is_owned_by(img, cfg.group_uid, "l4_img"):
-            self.report({'WARNING'}, "后台任务运行中或图像归属不符，已跳过打包。")
+            self.report({'WARNING'}, rpt("Packing skipped. A job is running or the image does not belong to this group."))
             return {'CANCELLED'}
         ok, err = l4_synth.pack_l4_image(img) if cfg.compact_pack else l4_synth.pack_l4_image(img, False)
         if ok:
             cfg.l4_pack_status = "PACKED"
             cfg.l4_status_msg = ""
-            self.report({'INFO'}, f"[{cfg.gid}] 已将 L4 高度图 '{img.name}' 成功打包进工程。")
+            self.report({'INFO'}, rpt("[{}] Packed L4 height map '{}' into the project.", cfg.gid, img.name))
             return {'FINISHED'}
         cfg.l4_pack_status = "PACK_FAILED"
         cfg.l4_status_msg = "重新打包失败，请先导出副本备份。"
-        self.report({'ERROR'}, f"[{cfg.gid}] 打包失败：{err}")
+        self.report({'ERROR'}, rpt("[{}] Packing failed. {}", cfg.gid, report_detail(err)))
         return {'CANCELLED'}
 
 
 class SLIME2D_OT_clear_group_errors(bpy.types.Operator):
     bl_idname = "slime2d.clear_group_errors"
-    bl_label = "清除异常提示并重试"
-    bl_description = "清空当前分组缓存并清除面板异常状态，尝试重新建立 3D/2D 投影映射"
+    bl_label = "Clear Errors and Retry"
+    bl_translation_context = CTX
+    bl_description = "Clear the projection cache and errors for this group, then try to rebuild the mapping between 3D and 2D"
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
@@ -109,10 +112,10 @@ class SLIME2D_OT_clear_group_errors(bpy.types.Operator):
         reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
         if reason is not None:
             _record_group_sync_error(cfg, reason, detail, rec)
-            self.report({'WARNING'}, f"[{cfg.gid}] 仍存在映射问题：{detail} {rec}")
+            self.report({'WARNING'}, rpt("[{}] Mapping still failed. {} {}", cfg.gid, report_detail(detail), report_detail(rec)))
             return {'FINISHED'}
         _reset_sync_snap(context.scene)
-        self.report({'INFO'}, f"[{cfg.gid}] 已刷新投影缓存并清除状态提示。")
+        self.report({'INFO'}, rpt("[{}] Refreshed the projection cache and cleared the status messages.", cfg.gid))
         return {'FINISHED'}
 
 
@@ -211,26 +214,28 @@ def _finish_job(current, result, started, status):
 
 class SLIME2D_OT_cancel_l4(bpy.types.Operator):
     bl_idname = "slime2d.cancel_l4"
-    bl_label = "取消后台刷新"
+    bl_label = "Cancel Background Refresh"
+    bl_translation_context = CTX
 
     def execute(self, context):
         if not l4_jobs.cancel():
-            self.report({'WARNING'}, l4_jobs.message)
+            self.report({'WARNING'}, report_detail(l4_jobs.message))
             return {'CANCELLED'}
         return {'FINISHED'}
 
 
 class SLIME2D_OT_replay_simulation(bpy.types.Operator):
     bl_idname = "slime2d.replay_simulation"
-    bl_label = "从第 0 帧重算至当前帧"
-    bl_description = "将逐帧播放整个场景以恢复模拟缓存。长动画可能耗时，请先保存工程"
+    bl_label = "Replay from Frame 0"
+    bl_translation_context = CTX
+    bl_description = "Play the entire scene frame by frame to restore the simulation cache. Save first as long animations may take time"
 
     def execute(self, context):
         scene = context.scene
         cfg = get_active_group(scene)
         if (not cfg or not _get_slime_obj(cfg) or cfg.is_frozen or l4_jobs.busy()
                 or _writes_paused() or context.mode != 'OBJECT' or scene.frame_current < 0):
-            self.report({'WARNING'}, "请先解冻本组，在物体模式和非负帧重算。")
+            self.report({'WARNING'}, rpt("Unfreeze this group, switch to Object Mode and use a nonnegative frame before replaying."))
             return {'CANCELLED'}
         end, sub = scene.frame_current, scene.frame_subframe
         try:
@@ -245,20 +250,21 @@ class SLIME2D_OT_replay_simulation(bpy.types.Operator):
 
 class SLIME2D_OT_refresh_l4(bpy.types.Operator):
     bl_idname = "slime2d.addon_refresh_l4"
-    bl_label = "刷新 L4 高精无接缝皮纹"
-    bl_description = "按当前分组的软体挤压状态与全部 3D/2D 引导线，在内存中生成 32 位浮点 L4 皮纹高度图"
+    bl_label = "Refresh L4 Height Map"
+    bl_translation_context = CTX
+    bl_description = "Generate a 32-bit float L4 height map in memory from this group's simulated discs and 3D and 2D guides"
 
     background: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
 
     def execute(self, context):
         if l4_jobs.busy():
-            self.report({'WARNING'}, "请先取消或等待当前后台任务完成")
+            self.report({'WARNING'}, rpt("Cancel the current background job or wait for it to finish."))
             return {'CANCELLED'}
         cfg = get_active_group(context.scene, allow_mutate=False)
         if cfg is None:
             return {'CANCELLED'}
         if cfg.is_frozen:
-            self.report({'WARNING'}, "当前组已休眠，请先唤醒再刷新 L4。已有贴图仍可导出。")
+            self.report({'WARNING'}, rpt("This group is frozen. Unfreeze it before refreshing L4. You can still export the existing map."))
             return {'CANCELLED'}
         l4_jobs.message = ""
         _ensure_group_ready(context.scene, cfg)
@@ -269,11 +275,11 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
         isl_attr = _get_island_attr(cfg)
         slime_ob = _get_slime_obj(cfg)
         if not slime_ob:
-            self.report({'WARNING'}, "请先为当前分组创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator for this group first."))
             return {'CANCELLED'}
 
         if _writes_paused() or (cfg.needs_replay and context.scene.frame_current != 0):
-            self.report({'WARNING'}, "工程重开后需先重算模拟，已保留原图。")
+            self.report({'WARNING'}, rpt("Replay the simulation after reopening the file. Kept the existing map."))
             return {'CANCELLED'}
         cfg.needs_replay = False
         # A manual refresh must stop on a sync failure instead of baking stale guides.
@@ -289,7 +295,7 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
                 reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
                 if reason is not None:
                     _record_group_sync_error(cfg, reason, detail, rec)
-                    self.report({'WARNING'}, "引导线无法投影，已保留原图。请先检查 UV 与岛遮罩。")
+                    self.report({'WARNING'}, rpt("Could not project the guides. Kept the existing map. Check the UV map and island mask."))
                     return {'CANCELLED'}
                 else:
                     synced, _ = surface_map.sync_all_3d_guides_to_2d(
@@ -304,7 +310,7 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
                         existing_col_3d=col_3d, existing_guide_col=guide_col,
                     )
                     if synced < 0:
-                        self.report({'WARNING'}, "当前岛没有有效映射，已保留原图和投影。")
+                        self.report({'WARNING'}, rpt("No valid mapping for this island. Kept the previous map and projection."))
                         return {'CANCELLED'}
                     _clear_group_sync_error(cfg)
                     _sync_baffle_to_solver(cfg)
@@ -316,7 +322,7 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
             diagnostics.report("refresh.guides", exc, cfg)
             warning = "引导线同步失败，已停止刷新并保留原图。请检查引导线配对和 UV。"
             _record_group_sync_error(cfg, "SYNC_FAILED", warning)
-            self.report({'WARNING'}, warning)
+            self.report({'WARNING'}, report_detail(warning))
             return {'CANCELLED'}
 
         wall_ob = _get_wall_exp(cfg)
@@ -345,7 +351,7 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
             )
         except Exception as e:
             cfg.l4_status_msg = "L4 合成失败，未替换原图。请检查外扩墙、内存和打包设置。"
-            self.report({'WARNING'}, f"[{cfg.gid}] {cfg.l4_status_msg} ({type(e).__name__})")
+            self.report({'WARNING'}, f"[{cfg.gid}] {report_detail(cfg.l4_status_msg)} ({type(e).__name__})")
             return {'CANCELLED'}
 
         _adopt_height(cfg, img)
@@ -356,12 +362,12 @@ class SLIME2D_OT_refresh_l4(bpy.types.Operator):
             bump_warn = "未定位到本组归属的凹凸节点组，已跳过材质贴图写入以保护同名用户节点组；请检查材质节点或手动连接新贴图。"
             if bump_warn not in (cfg.mat_status_msg or ""):
                 cfg.mat_status_msg = f"{cfg.mat_status_msg} {bump_warn}".strip()
-        g_info = f"，含 {len(guide_strokes)} 条引导线" if guide_strokes else ""
-        prec_lbl = "32位浮点" if img.is_float else "8位"
-        base_msg = f"[{cfg.gid}] 已刷新 L4 皮纹 {img.size[0]}x{img.size[1]} ({prec_lbl}){g_info}（{_passes(cfg)} 次，耗时 {ms:.0f}ms）"
-        warns = [w for w in (pack_warn, bump_warn) if w]
+        g_info = rpt(", guides: {}", len(guide_strokes)) if guide_strokes else ""
+        prec_lbl = rpt("32-bit float") if img.is_float else rpt("8-bit")
+        base_msg = rpt("[{}] Refreshed L4, {}×{} ({}){}. {} passes, {:.0f} ms.", cfg.gid, img.size[0], img.size[1], prec_lbl, g_info, _passes(cfg), ms)
+        warns = [report_detail(w) for w in (pack_warn, bump_warn) if w]
         if warns:
-            self.report({'WARNING'}, f"{base_msg}；" + "；".join(warns))
+            self.report({'WARNING'}, " ".join([base_msg, *warns]))
         else:
             self.report({'INFO'}, base_msg)
         return {'FINISHED'}

@@ -6,6 +6,7 @@
 
 import math
 import bpy
+from .i18n import CTX, report_detail, rpt
 import bmesh
 from mathutils import Vector, Quaternion
 from bpy.props import EnumProperty
@@ -24,8 +25,9 @@ from .live_sync import (
 
 class SLIME2D_OT_add_pad(bpy.types.Operator):
     bl_idname = "slime2d.addon_add_pad"
-    bl_label = "+ 添加圆片/椭圆"
-    bl_description = "为当前分组追加一个新软体片及配对空物体"
+    bl_label = "Add Disc"
+    bl_translation_context = CTX
+    bl_description = "Add a circular or elliptical soft disc and its control empty to this group"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -40,7 +42,7 @@ class SLIME2D_OT_add_pad(bpy.types.Operator):
         slime_ob = _get_slime_obj(cfg)
         ctrl_col = _get_ctrl_col(cfg)
         if not slime_ob or not ctrl_col:
-            self.report({'WARNING'}, "请先为当前分组创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator for this group first."))
             return {'CANCELLED'}
         try:
             n_tot, emp = pad_ops.append_pad(
@@ -62,17 +64,18 @@ class SLIME2D_OT_add_pad(bpy.types.Operator):
                 cfg.mark_col_ref = mcol
                 _reset_sync_snap()
             _refresh_live(cfg)
-            self.report({'INFO'}, f"[{cfg.gid}] 已添加第 {n_tot} 片 ({emp.name})")
+            self.report({'INFO'}, rpt("[{}] Added disc {} ({})", cfg.gid, n_tot, emp.name))
         except (RuntimeError, ValueError, ReferenceError) as e:
-            self.report({'ERROR'}, str(e))
+            self.report({'ERROR'}, report_detail(e))
             return {'CANCELLED'}
         return {'FINISHED'}
 
 
 class SLIME2D_OT_remove_pad(bpy.types.Operator):
     bl_idname = "slime2d.addon_remove_pad"
-    bl_label = "- 删除选中/最后片"
-    bl_description = "删除当前选中的控制空物体/3D球形标记对应的软体片（未选则删最后一片），支持全部删至 0 片"
+    bl_label = "Remove Disc"
+    bl_translation_context = CTX
+    bl_description = "Remove the disc for the selected control empty or 3D marker. With no selection, remove the last disc. You can remove all discs"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -103,7 +106,7 @@ class SLIME2D_OT_remove_pad(bpy.types.Operator):
                         pad_idx = marks.index(act)
 
         if act and act.type == 'EMPTY' and pad_idx is None:
-            self.report({'WARNING'}, "所选空物体不属于本组，已取消删片。")
+            self.report({'WARNING'}, rpt("The selected empty belongs to another group. No disc was removed."))
             return {'CANCELLED'}
         n_rem = pad_ops.remove_pad_at_index(
             slime_ob, ctrl_col, pad_idx=pad_idx, ctrl_prefix=gn["ctrl_prefix"], group_uid=guid
@@ -120,14 +123,15 @@ class SLIME2D_OT_remove_pad(bpy.types.Operator):
             cfg.mark_col_ref = mcol
             _reset_sync_snap()
         _refresh_live(cfg)
-        self.report({'INFO'}, f"[{cfg.gid}] 已删除软体片，当前剩余 {n_rem} 片" + ("（0 片纯画笔模式）" if n_rem == 0 else ""))
+        self.report({'INFO'}, rpt("[{}] Disc removed. Discs left: {}", cfg.gid, n_rem) + (rpt(" (guides only)") if n_rem == 0 else ""))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_toggle_3d_markers(bpy.types.Operator):
     bl_idname = "slime2d.toggle_3d_markers"
-    bl_label = "刷新 3D 球形标记"
-    bl_description = "在当前分组 3D 模型表面生成贴合表面的球形空物体标记（不显示 3D 圆片本体，拖动实时同步 2D）"
+    bl_label = "Refresh 3D Markers"
+    bl_translation_context = CTX
+    bl_description = "Create spherical empties on the target surface. Move them to update the 2D discs without displaying discs in 3D"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -142,12 +146,12 @@ class SLIME2D_OT_toggle_3d_markers(bpy.types.Operator):
         sim_col = _get_sim_col(cfg)
         ctrl_col = _get_ctrl_col(cfg)
         if not cfg.target_obj or not sim_col or not ctrl_col:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
         reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
         if reason is not None:
             _record_group_sync_error(cfg, reason, detail, rec)
-            self.report({'ERROR'}, f"[{cfg.gid}] 刷新 3D 标记失败：{detail} {rec}")
+            self.report({'ERROR'}, rpt("[{}] Could not refresh the 3D markers. {} {}", cfg.gid, report_detail(detail), report_detail(rec)))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -160,14 +164,15 @@ class SLIME2D_OT_toggle_3d_markers(bpy.types.Operator):
         cfg.mark_col_ref = mcol
         _clear_group_sync_error(cfg)
         _reset_sync_snap()
-        self.report({'INFO'}, f"[{cfg.gid}] 已在 '{cfg.target_obj.name}' 表面生成 {cnt} 个 3D 球形标记")
+        self.report({'INFO'}, rpt("[{}] Created markers on '{}'. Total: {}", cfg.gid, cfg.target_obj.name, cnt))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_add_pad_at_3d_cursor(bpy.types.Operator):
     bl_idname = "slime2d.add_pad_at_3d_cursor"
-    bl_label = "+ 3D 游标放片"
-    bl_description = "按 Shift+右键将 3D 游标点在模型表面，再点此按钮即可在该位置同步放置 3D 球形标记与 2D 软体片"
+    bl_label = "Place Disc at 3D Cursor"
+    bl_translation_context = CTX
+    bl_description = "Shift-right-click the target surface to place the 3D cursor, then add a 3D marker and a matching 2D disc here"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -183,7 +188,7 @@ class SLIME2D_OT_add_pad_at_3d_cursor(bpy.types.Operator):
         slime_ob = _get_slime_obj(cfg)
         ctrl_col = _get_ctrl_col(cfg)
         if not cfg.target_obj or not sim_col or not slime_ob or not ctrl_col:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -195,16 +200,16 @@ class SLIME2D_OT_add_pad_at_3d_cursor(bpy.types.Operator):
         if mapper is None:
             reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
             _record_group_sync_error(cfg, reason or "MAPPER_BUILD_ERROR", detail or "无法建立 3D 表面与 UV 的映射关系。", rec)
-            self.report({'ERROR'}, f"[{cfg.gid}] 投影失败：{detail or '无法建立 3D 表面与 UV 的映射关系。'} {rec}")
+            self.report({'ERROR'}, rpt("[{}] Projection failed. {} {}", cfg.gid, report_detail(detail or '无法建立 3D 表面与 UV 的映射关系。'), report_detail(rec)))
             return {'CANCELLED'}
 
         res = mapper.world_3d_to_sim_2d(context.scene.cursor.location, cfg.sim_ox, cfg.sim_oy, cfg.sim_scale)
         if res is None:
-            self.report({'WARNING'}, "3D 游标未能投影到目标模型表面。")
+            self.report({'WARNING'}, rpt("Could not project the 3D cursor onto the target surface."))
             return {'CANCELLED'}
         sx, sy, loc_3d, nrm_3d, in_isl = res
         if not in_isl:
-            self.report({'WARNING'}, "3D 游标所在位置不在目标 UV 岛内，请用 Shift+右键将游标点到目标区域表面。")
+            self.report({'WARNING'}, rpt("The 3D cursor lies outside the selected UV island. Shift-right-click the intended surface to place the cursor."))
             return {'CANCELLED'}
 
         n_tot, emp = pad_ops.append_pad_at_pos(
@@ -236,14 +241,15 @@ class SLIME2D_OT_add_pad_at_3d_cursor(bpy.types.Operator):
             context.view_layer.objects.active = mk
 
         _reset_sync_snap()
-        self.report({'INFO'}, f"[{cfg.gid}] 已在 3D 表面放置第 {n_tot} 片 ({emp.name})")
+        self.report({'INFO'}, rpt("[{}] Placed disc {} on the surface ({})", cfg.gid, n_tot, emp.name))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_sync_empties(bpy.types.Operator):
     bl_idname = "slime2d.addon_sync_empties"
-    bl_label = "空物体 → 圆片"
-    bl_description = "在编辑模式移动/捏形圆片后，将所有控制空物体与 3D 标记对齐到对应圆片中心"
+    bl_label = "Align Empties"
+    bl_translation_context = CTX
+    bl_description = "After reshaping discs in Edit Mode, move the control empties and 3D markers to their disc centers"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -272,14 +278,15 @@ class SLIME2D_OT_sync_empties(bpy.types.Operator):
             )
             cfg.mark_col_ref = mcol
             _reset_sync_snap()
-        self.report({'INFO'}, f"[{cfg.gid}] 已将 {cnt} 个控制空物体对齐到圆片中心")
+        self.report({'INFO'}, rpt("[{}] Control empties aligned to disc centers: {}", cfg.gid, cnt))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_sync_pads_to_empties(bpy.types.Operator):
     bl_idname = "slime2d.addon_sync_pads_to_empties"
-    bl_label = "圆片 → 空物体"
-    bl_description = "在物体模式摆好控制空物体/3D标记后，将所有圆片的第 0 帧基准位置与旋转角度对齐到空物体"
+    bl_label = "Align Discs"
+    bl_translation_context = CTX
+    bl_description = "After positioning empties or markers in Object Mode, match the discs to the empties at frame 0, including rotation"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -293,7 +300,7 @@ class SLIME2D_OT_sync_pads_to_empties(bpy.types.Operator):
         if not _pads_ready(self, cfg):
             return {'CANCELLED'}
         cnt = pad_ops.sync_pads_to_empties(slime_ob, ctrl_col, sync_rotation=True, group_uid=cfg.group_uid)
-        self.report({'INFO'}, f"[{cfg.gid}] 已将 {cnt} 个软体圆片（含旋转）对齐到控制空物体并重置第 0 帧")
+        self.report({'INFO'}, rpt("[{}] Discs aligned to control empties: {}. Rotations synced and frame 0 reset.", cfg.gid, cnt))
         return {'FINISHED'}
 
 
@@ -303,16 +310,17 @@ class SLIME2D_OT_sync_pads_to_empties(bpy.types.Operator):
 
 class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
     bl_idname = "slime2d.draw_3d_guide"
-    bl_label = "3D 表面画笔绘制引导线"
-    bl_description = "在 3D 模型表面用画笔绘制贴面引导线或隔断线（自动配对 1:1 2D 控点与精确投影，3D/2D 均可自由编辑）"
+    bl_label = "Draw 3D Guide"
+    bl_translation_context = CTX
+    bl_description = "Draw a flow guide or barrier on the surface. Edit either the 3D curve or its matching 2D controls to update the projection"
     bl_options = {'REGISTER', 'UNDO'}
 
     mode: EnumProperty(
-        name="3D 画笔模式",
+        name="3D Stroke Type", translation_context=CTX,
         items=[
-            ('FLOW', "3D 流向/趋势线", "在 3D 表面直接绘制引导纹路走向的贴面曲线"),
-            ('BAFFLE', "3D 物理隔断板", "在 3D 表面直接绘制物理隔断线（挡扁圆片）"),
-            ('NEW', "新建 3D 独立线", "新建一条 3D/2D 互通的独立引导线"),
+            ('FLOW', "3D Flow Guide", "Draw a curve on the surface to steer the ridges"),
+            ('BAFFLE', "3D Collision Barrier", "Draw a barrier on the surface to block and compress discs"),
+            ('NEW', "New 3D Guide", "Start a separate guide with linked 3D and 2D controls"),
         ],
         default='FLOW',
     )
@@ -326,7 +334,7 @@ class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
         isl_attr = _get_island_attr(cfg)
         sim_col = _get_sim_col(cfg)
         if not cfg.target_obj or sim_col is None:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
 
         col_3d = surface_map.get_or_create_3d_guide_col(
@@ -352,7 +360,7 @@ class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已进入 3D 贴面画笔（隔断板·橙红），画完自动同步 2D 控点与投影"
+            msg = rpt("[{}] Draw a red-orange 3D barrier. Its 2D controls and projection update automatically.", cfg.gid)
         elif self.mode == 'NEW':
             idx = sum(1 for o in col_3d.objects if o.type == 'CURVE')
             name = f"Slime2D_{cfg.gid}_引导线_{idx:02d}"
@@ -367,7 +375,7 @@ class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已新建互通引导线 '{ob3d.name}'（3D 起笔）"
+            msg = rpt("[{}] Started linked guide '{}' in 3D.", cfg.gid, ob3d.name)
         else:
             ob3d, _, _ = surface_map.ensure_unified_guide_pair(
                 sim_col, cfg.target_obj, gn["flow3d_curve"],
@@ -377,10 +385,10 @@ class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已进入 3D 贴面画笔（流向/趋势线），画完自动同步 2D 控点与投影"
+            msg = rpt("[{}] Draw a flow guide on the surface. Its 2D controls and projection update automatically.", cfg.gid)
 
         if ob3d is None:
-            self.report({'WARNING'}, guide_ops.PAIR_WARNING)
+            self.report({'WARNING'}, report_detail(guide_ops.PAIR_WARNING))
             return {'CANCELLED'}
         surface_map.enter_3d_surface_draw_mode(context, ob3d)
         _CURVE_FP_CACHE[ob3d.name] = surface_map.curve_geometry_fingerprint(ob3d)
@@ -390,8 +398,9 @@ class SLIME2D_OT_draw_3d_guide(bpy.types.Operator):
 
 class SLIME2D_OT_sync_3d_guides(bpy.types.Operator):
     bl_idname = "slime2d.sync_3d_guides"
-    bl_label = "完成 3D 画笔并同步到 2D"
-    bl_description = "将当前分组所有 3D 曲线的顶点/曲柄与精确投影同步到 2D 模拟区，并更新物理隔断边"
+    bl_label = "Finish 3D and Sync to 2D"
+    bl_translation_context = CTX
+    bl_description = "Sync the 3D curves, handles and projections to the 2D workspace and update barrier edges"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -403,17 +412,17 @@ class SLIME2D_OT_sync_3d_guides(bpy.types.Operator):
         isl_attr = _get_island_attr(cfg)
         sim_col = _get_sim_col(cfg)
         if not cfg.target_obj or sim_col is None:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
         active = context.active_object
         if (active and active.type == 'CURVE'
                 and not guide_ops.resolve_trio(active, cfg.guide3d_col_ref, cfg.guide_col_ref, guid)):
-            self.report({'WARNING'}, guide_ops.PAIR_WARNING)
+            self.report({'WARNING'}, report_detail(guide_ops.PAIR_WARNING))
             return {'CANCELLED'}
         reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
         if reason is not None:
             _record_group_sync_error(cfg, reason, detail, rec)
-            self.report({'ERROR'}, f"[{cfg.gid}] 3D→2D 投影失败：{detail} {rec}")
+            self.report({'ERROR'}, rpt("[{}] 3D to 2D projection failed. {} {}", cfg.gid, report_detail(detail), report_detail(rec)))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -429,21 +438,22 @@ class SLIME2D_OT_sync_3d_guides(bpy.types.Operator):
             existing_col_3d=_get_guide3d_col(cfg), existing_guide_col=_get_guide_col(cfg),
         )
         if n_cu < 0:
-            self.report({'WARNING'}, "没有有效的可见引导线或 UV 岛，已保留原投影。")
+            self.report({'WARNING'}, rpt("No visible guide or valid UV island found. Kept the previous projection."))
             return {'CANCELLED'}
         _, n_edges = _sync_baffle_to_solver(cfg)
         _clear_group_sync_error(cfg)
         _CURVE_FP_CACHE.clear()
         context.scene.frame_set(0)
         context.view_layer.update()
-        self.report({'INFO'}, f"[{cfg.gid}] 已同步 {n_cu} 组 3D 线 → 2D 控点与 {n_seg} 段精确投影（隔断边 {n_edges} 段）")
+        self.report({'INFO'}, rpt("[{}] 3D guides synced to 2D: {}. Projected segments: {}. Barrier edges: {}.", cfg.gid, n_cu, n_seg, n_edges))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_clear_3d_guides(bpy.types.Operator):
     bl_idname = "slime2d.clear_3d_guides"
-    bl_label = "清空引导线"
-    bl_description = "仅删除当前分组由插件创建的互通引导线（自动保留用户手动放入集合的非插件对象）"
+    bl_label = "Clear Guides"
+    bl_translation_context = CTX
+    bl_description = "Remove only linked guides created by RidgeFlow in this group. Keep other objects in the collection"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -471,24 +481,25 @@ class SLIME2D_OT_clear_3d_guides(bpy.types.Operator):
         _CURVE_FP_CACHE.clear()
         context.scene.frame_set(0)
         if protected:
-            self.report({'WARNING'}, f"[{cfg.gid}] 已清空 {cnt} 个插件引导线；保留了 {len(protected)} 个非插件对象")
+            self.report({'WARNING'}, rpt("[{}] Removed {} RidgeFlow guides. Kept {} other objects.", cfg.gid, cnt, len(protected)))
         else:
-            self.report({'INFO'}, f"[{cfg.gid}] 已清空当前分组全部引导线 ({cnt} 个曲线数据)")
+            self.report({'INFO'}, rpt("[{}] Cleared the guides in this group. Curve data-blocks removed: {}.", cfg.gid, cnt))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_draw_guide(bpy.types.Operator):
     bl_idname = "slime2d.draw_guide"
-    bl_label = "2D 画笔绘制引导线"
-    bl_description = "切正交顶视图在 2D 模拟区用画笔创建/编辑顶点与曲柄，实时 1:1 同步到 3D 模型表面并由 3D 投影显示"
+    bl_label = "Draw 2D Guide"
+    bl_translation_context = CTX
+    bl_description = "Edit points and handles in the 2D top view. The curve syncs to the surface and projects back to 2D"
     bl_options = {'REGISTER', 'UNDO'}
 
     mode: EnumProperty(
-        name="画笔模式",
+        name="2D Stroke Type", translation_context=CTX,
         items=[
-            ('FLOW', "2D 流向/趋势线", "在 2D 模拟区绘制/编辑引导线控点，实时同步到 3D 模型"),
-            ('BAFFLE', "2D 物理隔断板", "在 2D 模拟区绘制/编辑物理隔断线，实时同步到 3D 模型"),
-            ('NEW', "新建 2D 独立线", "新建一条 2D/3D 互通的独立引导线"),
+            ('FLOW', "2D Flow Guide", "Edit flow guide points in 2D and sync them to the 3D surface"),
+            ('BAFFLE', "2D Collision Barrier", "Edit a barrier in 2D and sync it to the 3D surface"),
+            ('NEW', "New 2D Guide", "Start a separate guide with linked 2D and 3D controls"),
         ],
         default='FLOW',
     )
@@ -502,7 +513,7 @@ class SLIME2D_OT_draw_guide(bpy.types.Operator):
         isl_attr = _get_island_attr(cfg)
         sim_col = _get_sim_col(cfg)
         if sim_col is None or cfg.target_obj is None:
-            self.report({'WARNING'}, "请先点击“一键创建 2D 挤压模拟器”。")
+            self.report({'WARNING'}, rpt("Click Create First Simulator or Create 2D Simulator first."))
             return {'CANCELLED'}
 
         col_3d = surface_map.get_or_create_3d_guide_col(
@@ -528,7 +539,7 @@ class SLIME2D_OT_draw_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已进入 2D 画笔（隔断板·控点代理），画完实时同步至 3D 表面"
+            msg = rpt("[{}] Draw a barrier using the 2D controls. The curve syncs to the surface.", cfg.gid)
         elif self.mode == 'NEW':
             idx = sum(1 for o in col_3d.objects if o.type == 'CURVE')
             name = f"Slime2D_{cfg.gid}_引导线_{idx:02d}"
@@ -543,7 +554,7 @@ class SLIME2D_OT_draw_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已新建互通引导线 '{ob3d.name}'（2D 起笔）"
+            msg = rpt("[{}] Started linked guide '{}' in 2D.", cfg.gid, ob3d.name)
         else:
             ob3d, ob2d_ctrl, _ = surface_map.ensure_unified_guide_pair(
                 sim_col, cfg.target_obj, gn["flow3d_curve"],
@@ -553,10 +564,10 @@ class SLIME2D_OT_draw_guide(bpy.types.Operator):
                 ctrl_2d_prefix=gn["ctrl2d_prefix"], synced_2d_prefix=gn["synced2d_prefix"],
                 group_uid=guid, existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
-            msg = f"[{cfg.gid}] 已进入 2D 画笔（流向/趋势线·控点代理），画完实时同步至 3D 表面"
+            msg = rpt("[{}] Draw a flow guide using the 2D controls. The curve syncs to the surface.", cfg.gid)
 
         if ob3d is None or ob2d_ctrl is None:
-            self.report({'WARNING'}, guide_ops.PAIR_WARNING)
+            self.report({'WARNING'}, report_detail(guide_ops.PAIR_WARNING))
             return {'CANCELLED'}
         if len(ob3d.data.splines) > 0 and len(ob2d_ctrl.data.splines) == 0 and mapper is not None:
             surface_map.sync_3d_curve_to_2d_ctrl(ob3d, ob2d_ctrl, mapper, cfg.sim_ox, cfg.sim_oy, cfg.sim_scale)
@@ -570,8 +581,9 @@ class SLIME2D_OT_draw_guide(bpy.types.Operator):
 
 class SLIME2D_OT_finish_guide_draw(bpy.types.Operator):
     bl_idname = "slime2d.finish_guide_draw"
-    bl_label = "完成 2D 画笔并同步到 3D"
-    bl_description = "拍平 2D 控点到 Z=0、退出画笔编辑，将 2D 顶点/曲柄同步至 3D 模型并刷新精确 2D 投影与隔断边"
+    bl_label = "Finish 2D and Sync to 3D"
+    bl_translation_context = CTX
+    bl_description = "Flatten the 2D controls to Z = 0, finish editing, sync points and handles to 3D, and update the projection and barrier edges"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -586,7 +598,7 @@ class SLIME2D_OT_finish_guide_draw(bpy.types.Operator):
         guide_col, col_3d = cfg.guide_col_ref, cfg.guide3d_col_ref
         n_synced = 0
         if not guide_col or not col_3d or not sim_col:
-            self.report({'WARNING'}, "请先创建并选中本组的 2D 控点线。")
+            self.report({'WARNING'}, rpt("Create and select a 2D control curve in this group first."))
             return {'CANCELLED'}
         if act and act.type == 'CURVE':
             targets = [act]
@@ -596,22 +608,22 @@ class SLIME2D_OT_finish_guide_draw(bpy.types.Operator):
         for ob in targets:
             trio = guide_ops.resolve_trio(ob, col_3d, guide_col, guid)
             if not trio or ob != trio[1]:
-                self.report({'WARNING'}, guide_ops.PAIR_WARNING)
+                self.report({'WARNING'}, report_detail(guide_ops.PAIR_WARNING))
                 return {'CANCELLED'}
         if not targets:
-            self.report({'WARNING'}, "当前组没有 2D 控点线。")
+            self.report({'WARNING'}, rpt("No 2D control curve in the current group."))
             return {'CANCELLED'}
         reason, detail, rec = surface_map.diagnose_mapper_issue(cfg.target_obj, cfg.active_uv_name or None)
         if reason is not None:
             _record_group_sync_error(cfg, reason, detail, rec)
-            self.report({'ERROR'}, f"[{cfg.gid}] 2D→3D 投影失败：{detail} {rec}")
+            self.report({'ERROR'}, rpt("[{}] 2D to 3D projection failed. {} {}", cfg.gid, report_detail(detail), report_detail(rec)))
             return {'CANCELLED'}
         mapper = surface_map.get_cached_mapper(
             cfg.target_obj, uv_name=(cfg.active_uv_name or None),
             island_attr_name=isl_attr, group_uid=guid, force_rebuild=True,
         )
         if mapper is None:
-            self.report({'WARNING'}, "无法建立当前组的 UV 映射。")
+            self.report({'WARNING'}, rpt("Could not build a UV mapping for this group."))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -626,7 +638,7 @@ class SLIME2D_OT_finish_guide_draw(bpy.types.Operator):
                 existing_col_3d=col_3d, existing_guide_col=guide_col,
             )
             if count < 1:
-                self.report({'WARNING'}, "当前线没有生成有效投影，请检查控制点和 UV 岛。")
+                self.report({'WARNING'}, rpt("The curve produced no valid projection. Check its control points and the UV island."))
                 return {'CANCELLED'}
             n_synced += 1
 
@@ -634,14 +646,15 @@ class SLIME2D_OT_finish_guide_draw(bpy.types.Operator):
         _CURVE_FP_CACHE.clear()
         context.scene.frame_set(0)
         context.view_layer.update()
-        self.report({'INFO'}, f"[{cfg.gid}] 已将 {n_synced} 组 2D 控点同步至 3D 并刷新投影（隔断边 {n_edges} 段）")
+        self.report({'INFO'}, rpt("[{}] 2D control curves synced to 3D: {}. Projection updated. Barrier edges: {}.", cfg.gid, n_synced, n_edges))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_guide_to_pad(bpy.types.Operator):
     bl_idname = "slime2d.guide_to_pad"
-    bl_label = "闭合线 → 转软体片 (3D/2D通用)"
-    bl_description = "从本组的一条闭合引导线生成软体片，保留原笔迹。多条样条时请在编辑模式只选中其中一条"
+    bl_label = "Convert Closed Guide to Disc"
+    bl_translation_context = CTX
+    bl_description = "Create a disc from a closed guide in this group and keep the stroke. If it has several splines, select just one in Edit Mode"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -659,27 +672,27 @@ class SLIME2D_OT_guide_to_pad(bpy.types.Operator):
         col_3d = _get_guide3d_col(cfg)
         sim_col = _get_sim_col(cfg)
         if not slime_ob or not ctrl_col:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
 
         target_curve = context.active_object
         trio = guide_ops.resolve_trio(target_curve, col_3d, guide_col, guid)
         if not trio or target_curve == trio[2]:
-            self.report({'WARNING'}, "请选择本组独立的 3D 引导线或 2D 控点线。")
+            self.report({'WARNING'}, rpt("Select a separate 3D guide or 2D control curve from this group."))
             return {'CANCELLED'}
         sp_idx = guide_ops.selected_closed_spline(target_curve)
         if sp_idx is None:
-            self.report({'WARNING'}, "请选择一条至少三点的闭合样条。多条样条时请在编辑模式只选其中一条。")
+            self.report({'WARNING'}, rpt("Select a closed spline with at least three points. If there are several splines, select only one in Edit Mode."))
             return {'CANCELLED'}
         if (not cfg.target_obj or cfg.target_obj.type != 'MESH'
                 or not cfg.target_obj.data.uv_layers.get(cfg.active_uv_name)
                 or not cfg.target_obj.data.attributes.get(isl_attr)):
-            self.report({'WARNING'}, "请先确认目标模型和 UV 并更新外扩墙。")
+            self.report({'WARNING'}, rpt("Check the target mesh and UV map, then update the wall."))
             return {'CANCELLED'}
         if (not ownership.is_owned_by(slime_ob, guid, "slime_obj") or slime_ob.data.users != 1
                 or not ownership.is_owned_by(slime_ob.data, guid, "slime_obj_data")
                 or not ownership.is_owned_by(ctrl_col, guid, "ctrl_col")):
-            self.report({'WARNING'}, "软体数据被共享或归属不明，已取消转片。")
+            self.report({'WARNING'}, rpt("The disc data is shared or its owner is unclear. Conversion canceled."))
             return {'CANCELLED'}
 
         src_mode = '3D' if target_curve == trio[0] else '2D'
@@ -710,10 +723,10 @@ class SLIME2D_OT_guide_to_pad(bpy.types.Operator):
                 slime_ob, ctrl_col, pts, ctrl_prefix=gn["ctrl_prefix"], group_uid=guid
             )
         except (ValueError, OverflowError) as e:
-            self.report({'WARNING'}, f"无法转片：{e}")
+            self.report({'WARNING'}, rpt("Cannot create a disc. {}", report_detail(e)))
             return {'CANCELLED'}
         except RuntimeError as e:
-            self.report({'WARNING'}, f"转换失败：{e}")
+            self.report({'WARNING'}, rpt("Conversion failed. {}", report_detail(e)))
             return {'CANCELLED'}
 
         _sync_baffle_to_solver(cfg)
@@ -729,14 +742,15 @@ class SLIME2D_OT_guide_to_pad(bpy.types.Operator):
             cfg.mark_col_ref = mcol
             _reset_sync_snap()
         _refresh_live(cfg)
-        self.report({'INFO'}, f"[{cfg.gid}] 已将 {src_mode} 闭合轮廓转为第 {n_tot} 个软体片 ({emp.name})，已保留原笔迹。")
+        self.report({'INFO'}, rpt("[{}] Converted the closed {} outline to disc {} ({}). Kept the original stroke.", cfg.gid, src_mode, n_tot, emp.name))
         return {'FINISHED'}
 
 
 class SLIME2D_OT_clear_guides(bpy.types.Operator):
     bl_idname = "slime2d.clear_guides"
-    bl_label = "清空全部引导线"
-    bl_description = "删除当前分组全部 3D/2D 互通引导线与投影"
+    bl_label = "Clear All Guides"
+    bl_translation_context = CTX
+    bl_description = "Delete all linked 3D and 2D guides and their projections in this group"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -744,7 +758,8 @@ class SLIME2D_OT_clear_guides(bpy.types.Operator):
 
 class SLIME2D_OT_edit_translate_2d(bpy.types.Operator):
     bl_idname = "slime2d.edit_translate_2d"
-    bl_label = "2D 平面移动 (锁 Z=0)"
+    bl_label = "Move in XY (Z = 0)"
+    bl_translation_context = CTX
     bl_options = {'INTERNAL'}
 
     def invoke(self, context, event):
@@ -756,7 +771,8 @@ class SLIME2D_OT_edit_translate_2d(bpy.types.Operator):
 
 class SLIME2D_OT_edit_rotate_2d(bpy.types.Operator):
     bl_idname = "slime2d.edit_rotate_2d"
-    bl_label = "2D 平面旋转 (仅绕 Z 轴)"
+    bl_label = "Rotate Around Z"
+    bl_translation_context = CTX
     bl_options = {'INTERNAL'}
 
     def invoke(self, context, event):
@@ -768,7 +784,8 @@ class SLIME2D_OT_edit_rotate_2d(bpy.types.Operator):
 
 class SLIME2D_OT_edit_scale_2d(bpy.types.Operator):
     bl_idname = "slime2d.edit_scale_2d"
-    bl_label = "2D 平面缩放 (锁 Z=0)"
+    bl_label = "Scale in XY (Z = 0)"
+    bl_translation_context = CTX
     bl_options = {'INTERNAL'}
 
     def invoke(self, context, event):
@@ -780,8 +797,9 @@ class SLIME2D_OT_edit_scale_2d(bpy.types.Operator):
 
 class SLIME2D_OT_toggle_2d_edit(bpy.types.Operator):
     bl_idname = "slime2d.toggle_2d_edit"
-    bl_label = "进入 / 退出 2D 顶视编辑"
-    bl_description = "一键切到正交顶视图编辑当前分组软体片形状；再次点击则拍平 Z=0、退出编辑并同步空物体"
+    bl_label = "Toggle 2D Disc Editing"
+    bl_translation_context = CTX
+    bl_description = "Switch to orthographic top view to reshape the discs. Click again to flatten them to Z = 0, leave Edit Mode and sync the empties"
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
@@ -795,7 +813,7 @@ class SLIME2D_OT_toggle_2d_edit(bpy.types.Operator):
         slime_ob = _get_slime_obj(cfg)
         ctrl_col = _get_ctrl_col(cfg)
         if not slime_ob:
-            self.report({'WARNING'}, "请先创建 2D 挤压模拟器。")
+            self.report({'WARNING'}, rpt("Create a 2D simulator first."))
             return {'CANCELLED'}
 
         if context.active_object == slime_ob and context.mode == 'EDIT_MESH':
@@ -818,7 +836,7 @@ class SLIME2D_OT_toggle_2d_edit(bpy.types.Operator):
                     cfg.mark_col_ref = mcol
                     _reset_sync_snap()
             _refresh_live(cfg)
-            self.report({'INFO'}, f"[{cfg.gid}] 已退出编辑、拍平 Z=0 并同步控制空物体")
+            self.report({'INFO'}, rpt("[{}] Finished editing, flattened the discs to Z = 0 and synced the control empties.", cfg.gid))
             return {'FINISHED'}
 
         if context.mode != 'OBJECT':
@@ -841,5 +859,5 @@ class SLIME2D_OT_toggle_2d_edit(bpy.types.Operator):
                 r3d.view_location = Vector((cx, cy, 0.0))
                 r3d.view_distance = max(3.5, cfg.sim_scale * 1.35)
 
-        self.report({'INFO'}, f"[{cfg.gid}] 已进入 2D 顶视编辑（按 L 选单片，G/R/S 全程锁 XY 平面；勿删点/面）")
+        self.report({'INFO'}, rpt("[{}] Top view. Press L to select a disc. G, R and S stay in XY. Keep all vertices and faces intact.", cfg.gid))
         return {'FINISHED'}

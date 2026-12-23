@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" width="900" height="350" role="img" aria-labelledby="title desc">
-  <title id="title">手脚 UV 缝合边 · Hand and foot UV seams</title>
-  <desc id="desc">从每个甲缘环各连一条缝到腕部大环。Five independent paths connect five nail loops to the wrist or ankle loop.</desc>
+  <title id="title">手脚 UV 缝合边</title>
+  <desc id="desc">从五个甲缘环各连一条独立的缝到手腕或脚腕的大环。</desc>
   <rect width="900" height="350" rx="16" fill="#f8f5ed"/>
   <g font-family="sans-serif" text-anchor="middle" font-weight="600">
     <ellipse cx="450" cy="266" rx="328" ry="59" fill="#e0ece6" stroke="#215c55" stroke-width="5"/>
-    <text x="450" y="266" font-size="26" fill="#1b4b45">手腕 / 脚腕</text>
-    <text x="450" y="294" font-size="20" fill="#315950">Wrist / Ankle</text>
+    <text x="450" y="276" font-size="28" fill="#1b4b45">手腕 / 脚腕</text>
     <g id="seam-1" fill="#af4b26">
       <path d="M114 104 L198 228.234" stroke="#af4b26" stroke-width="5"/>
       <circle cx="114" cy="66" r="38" fill="#fffcf7" stroke="#af4b26" stroke-width="5"/>

@@ -6,6 +6,7 @@ from pathlib import Path
 import tomllib
 
 import bpy
+from .i18n import CTX, iface
 
 ROOT = Path(__file__).resolve().parent
 with (ROOT / "blender_manifest.toml").open("rb") as manifest_file:
@@ -17,7 +18,7 @@ AUTHOR = _manifest["maintainer"]
 COPYRIGHT = _manifest["copyright"][0]
 LICENSE_ID = _manifest["license"][0].removeprefix("SPDX:")
 GITHUB_URL = _manifest["website"]
-PANEL_TITLE = "关于开源许可与作者信息"
+PANEL_TITLE = "License and Credits"
 AI_CREDITS = (
     ("OpenAI", "GPT-6.3 Astra"),
     ("Google", "Gemini Neon"),
@@ -31,6 +32,7 @@ def _sidebar_width(context):
 
 class SLIME2D_PT_about(bpy.types.Panel):
     bl_label = PANEL_TITLE
+    bl_translation_context = CTX
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "Slime2D"
@@ -38,7 +40,7 @@ class SLIME2D_PT_about(bpy.types.Panel):
     bl_order = 100
 
     def draw_header(self, context):
-        self.bl_label = "开源许可与作者信息" if _sidebar_width(context) < 215 else PANEL_TITLE
+        self.bl_label = iface("Credits & License" if _sidebar_width(context) < 215 else PANEL_TITLE)
 
     def draw(self, context):
         layout = self.layout
@@ -51,10 +53,10 @@ class SLIME2D_PT_about(bpy.types.Panel):
             title.label(text=f"v{VERSION}", translate=False)
         else:
             title.label(text=f"{NAME}    v{VERSION}", translate=False)
-        title.label(text=f"项目作者    {AUTHOR}", icon='USER', translate=False)
+        title.label(text=iface("Author    {}", AUTHOR), icon='USER', translate=False)
 
         credits = layout.box()
-        credits.label(text="AI 协作开发", icon='FILE_SCRIPT', translate=False)
+        credits.label(text=iface("AI Contributors"), icon='FILE_SCRIPT', translate=False)
         models = credits.column(align=True)
         for company, model in AI_CREDITS:
             pair = models.column(align=True) if compact else models.split(factor=0.34)
@@ -67,11 +69,11 @@ class SLIME2D_PT_about(bpy.types.Panel):
         legal.label(text=LICENSE_ID, icon='TEXT', translate=False)
         if narrow:
             legal.label(text=f"© {COPYRIGHT}", translate=False)
-            legal.label(text="不附带担保", translate=False)
+            legal.label(text=iface("No warranty"), translate=False)
         else:
-            legal.label(text=f"© {COPYRIGHT} · 不附带担保", translate=False)
-        legal.label(text="可按 GPL 修改和再分发。", translate=False)
-        layout.operator("wm.path_open", text="项目说明", icon='FILE_TEXT').filepath = str(ROOT / "PROJECT.txt")
+            legal.label(text=iface("© {} · No warranty", COPYRIGHT), translate=False)
+        legal.label(text=iface("Edit and share per GPL."), translate=False)
+        layout.operator("wm.path_open", text=iface("Project Notes"), icon='FILE_TEXT', translate=False).filepath = str(ROOT / "PROJECT.txt")
         repo = GITHUB_URL.removeprefix("https://github.com/")
-        label = "GitHub 项目主页" if compact else f"GitHub · {repo}"
+        label = iface("GitHub Repository") if compact else f"GitHub · {repo}"
         layout.operator("wm.url_open", text=label, icon='URL', translate=False).url = GITHUB_URL

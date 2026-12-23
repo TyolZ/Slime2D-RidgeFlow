@@ -12,6 +12,7 @@ title: ""
 - RidgeFlow version
 - Blender version
 - Operating system
+- Blender interface language and translation settings (Interface, Tooltips, Reports)
 - Install source
 - Preview mode (Live GN / L4 Classic / L4 Elastic)
 

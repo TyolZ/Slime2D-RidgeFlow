@@ -56,7 +56,7 @@ def install():
     print("Verified installed files", about.ROOT, flush=True)
     assert prefs.addons[module].preferences is None
     assert bpy.types.SLIME2D_PT_about is about.SLIME2D_PT_about
-    assert about.SLIME2D_PT_about.bl_label == "关于开源许可与作者信息"
+    assert about.SLIME2D_PT_about.bl_label == "License and Credits"
     assert about.SLIME2D_PT_about.bl_category == package.SLIME2D_PT_main.bl_category == "Slime2D"
     assert about.SLIME2D_PT_about.bl_order > getattr(package.SLIME2D_PT_main, "bl_order", 0)
     assert 'DEFAULT_CLOSED' in about.SLIME2D_PT_about.bl_options
@@ -64,7 +64,7 @@ def install():
     assert about.AUTHOR == "TyolZ" and about.COPYRIGHT == "2026 TyolZ"
     assert about.LICENSE_ID == "GPL-3.0-or-later"
     assert about.GITHUB_URL == expected_url
-    assert archive.name == f"Slime2D_RidgeFlow_v{about.VERSION}.zip"
+    assert archive.name == f"Slime2D_RidgeFlow_v{about.VERSION}-EN-ZH.zip"
     for doc in ("README.md", "PROJECT.txt"):
         text = (about.ROOT / doc).read_text("utf8")
         assert "待建" not in text
@@ -98,6 +98,8 @@ class ButtonCapture:
 
 def background_test():
     about = install()
+    prefs.view.language = 'zh_HANS'
+    prefs.view.use_translate_interface = True
     for width in (195, 210, 225, 274, 275, 300, 480):
         layout = ButtonCapture()
         region = SimpleNamespace(width=width * (prefs.system.ui_scale or 1.0))
@@ -131,7 +133,10 @@ def background_test():
 
 
 def screenshot(win, about, variant):
-    path = root / f"RidgeFlow_{variant}_v{about.VERSION.replace('.', '')}.png"
+    language = "ZH" if prefs.view.language == "zh_HANS" else "EN"
+    folder = root / "screenshots"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"RidgeFlow_{variant}_v{about.VERSION.replace('.', '')}_{language}.png"
     with bpy.context.temp_override(window=win):
         assert bpy.ops.screen.screenshot(filepath=str(path)) == {'FINISHED'}
     print("Screenshot", path, flush=True)
@@ -193,6 +198,50 @@ def ui_steps():
             assert abs(ui.width / scale - width) < 2
             screenshot(win, about, variant)
         about.SLIME2D_PT_about.remove(record_draw)
+        # Exercise a populated sidebar and change languages while the same
+        # synthetic project remains open. Use only this isolated test window.
+        with bpy.context.temp_override(window=win, area=area, region=next(r for r in area.regions if r.type == 'WINDOW')):
+            bpy.ops.mesh.primitive_plane_add(size=2, calc_uvs=True)
+            assert bpy.ops.slime2d.add_group() == {'FINISHED'}
+            group = bpy.context.scene.slime2d_groups[0]
+            group.auto_res = False
+            group.manual_res = 256
+            group.gabor_mode = "MANUAL"
+            group.gabor_iters = 8
+            assert bpy.ops.slime2d.create_simulator() == {'FINISHED'}
+            group.l4_flow = "ELASTIC"
+            assert group.l4_img_ref
+            area.tag_redraw()
+        yield 0.6
+        screenshot(win, about, "TargetNarrow")
+        edge = ui.x
+        y = ui.y + ui.height // 2
+        target = edge + ui.width - round(320 * scale)
+        for event, value, pos in (
+            ('MOUSEMOVE', 'NOTHING', edge), ('LEFTMOUSE', 'PRESS', edge),
+            ('MOUSEMOVE', 'NOTHING', target), ('LEFTMOUSE', 'RELEASE', target),
+            ('MOUSEMOVE', 'NOTHING', 80)
+        ):
+            win.event_simulate(type=event, value=value, x=pos, y=y)
+            yield 0.12
+        yield 0.4
+        assert abs(ui.width / scale - 320) < 2
+        x = ui.x + round(20 * scale)
+        for step in range(6):
+            screenshot(win, about, "Panel" + str(step))
+            if step == 5:
+                break
+            win.event_simulate(type='MOUSEMOVE', value='NOTHING', x=x, y=y)
+            yield 0.1
+            for _ in range(10):
+                win.event_simulate(type='WHEELDOWNMOUSE', value='PRESS', x=x, y=y)
+            yield 0.45
+        old = prefs.view.language
+        prefs.view.language = "en_US" if old == "zh_HANS" else "zh_HANS"
+        area.tag_redraw()
+        yield 0.6
+        screenshot(win, about, "LiveSwitch")
+        assert group.l4_img_ref and group.l4_flow == "ELASTIC"
         return
     area.type = 'PREFERENCES'
     yield 0.4
@@ -219,7 +268,7 @@ if bpy.app.background:
 else:
     prefs.view.show_splash = False
     prefs.view.use_save_prompt = False
-    prefs.view.language = 'zh_HANS'
+    prefs.view.language = os.environ.get('RF_UI_LANGUAGE', 'zh_HANS')
     prefs.view.use_translate_interface = True
     steps = ui_steps()
 

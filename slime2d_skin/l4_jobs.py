@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import bpy
+from .i18n import iface
 import numpy as np
 import threading
 from bpy.app.handlers import persistent
@@ -230,10 +231,10 @@ def poll():
 def draw(layout, draw_lines, context):
     if _job and _job.get("cancelled"):
         draw_lines(layout, context, _CLEANUP_PENDING)
-        layout.operator("slime2d.cancel_l4", text="重试清理", icon='CANCEL')
+        layout.operator("slime2d.cancel_l4", text=iface("Retry Cleanup"), icon='CANCEL', translate=False)
     elif _job:
         pct = _job['percent']
-        layout.progress(factor=pct / 100.0, text=f"{_job['gid']}  后台合成 {pct}%")
+        layout.progress(factor=pct / 100.0, text=iface("{}  Generating L4: {}%", _job['gid'], pct))
         layout.operator("slime2d.cancel_l4", icon='CANCEL')
     elif message:
         draw_lines(layout, context, message)

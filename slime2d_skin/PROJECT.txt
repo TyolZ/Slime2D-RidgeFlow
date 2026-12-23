@@ -1,4 +1,6 @@
-Slime2D RidgeFlow  ·  v1.5.13
+Slime2D RidgeFlow  ·  v1.6.0  ·  EN / ZH
+简体中文  ·  English below
+
 Blender 皮纹生成插件
 
 在模型或 UV 平面绘制引导线，用软体圆片控制纹路走向，
@@ -17,8 +19,12 @@ AI 协作
     GitHub     https://github.com/TyolZ/Slime2D-RidgeFlow
 
 快速开始
-    在 3D 视图按 N，打开 Slime2D，选择有 UV 的模型开始创建。
-    展开底部的「关于开源许可与作者信息」可查看署名、许可和项目主页。
+    请先另存工程副本。选中有 UV 的模型，在 3D 视图按 N，
+    打开侧栏的 Slime2D 选项卡，点击「一键创建首个 2D 挤压模拟器」。
+
+    展开侧栏底部的「关于开源许可与作者信息」即可查看署名和许可，
+    打开「项目说明」或访问 GitHub 项目主页。
+    插件界面跟随 Blender 的语言设置，本文件同时收录中文和英文。
     详细操作见同目录 README.md。
 
 本地数据
@@ -42,3 +48,64 @@ AI 协作
 
     本插件按现状提供，在适用法律允许的范围内不附带任何担保。
     本页为简要说明，许可全文见同目录 LICENSE.txt。
+
+
+English
+Slime2D RidgeFlow  ·  v1.6.0
+Skin ridge generator for Blender
+
+Draw guides on a mesh or its UV layout to steer the ridges. Position
+soft discs to place the centers of whorls. Preview fingerprints and
+ridge patterns on palms and soles in real time, then export a height map
+for use in your materials.
+
+Author and maintainer
+    TyolZ started and maintains Slime2D RidgeFlow, designed its tools,
+    directed the visual design and tested the results.
+
+AI contributors
+    The following AI models helped generate most of the add-on’s code.
+    OpenAI     GPT-6.3 Astra
+    Google     Gemini Neon
+    DeepSeek   DeepSeek V4.1 Flash
+
+Project homepage
+    GitHub     https://github.com/TyolZ/Slime2D-RidgeFlow
+
+Getting started
+    Work on a copy of your project. Select a mesh with UVs, press N
+    in the 3D Viewport and open the Slime2D tab in the sidebar.
+    Click Create First Simulator to generate your first pattern.
+
+    At the bottom of the sidebar, expand License and Credits to see
+    the credits and license, open Project Notes or visit GitHub.
+    The add-on follows Blender’s interface language. This file includes
+    both languages. For detailed instructions, see README.md in this folder.
+
+Local data
+    RidgeFlow uses temporary files to calculate and pack height maps.
+    You choose where to export them. The add-on writes to the clipboard
+    only when you confirm that you want to copy a status summary.
+
+License
+    © 2026 TyolZ
+    SPDX-License-Identifier: GPL-3.0-or-later
+    This add-on is licensed under the GNU General Public License,
+    version 3 or any later version.
+
+    You can use the add-on free of charge, including for paid commissions
+    and commercial work. If your textures or renders contain no material
+    from the add-on covered by the GPL, you do not need to credit the
+    add-on or make those works public. You do not have to publish changes
+    you make to the add-on for your own use.
+
+    If you share or sell the add-on, keep the applicable copyright,
+    license and no-warranty notices. Include the full text of the GPL and
+    provide recipients with the corresponding source code as the GPL
+    requires. If you distribute a modified version, clearly state that
+    you changed it and give the relevant dates. License the entire
+    modified add-on under the GPL.
+
+    The add-on is provided as is, without warranty to the extent
+    permitted by applicable law. This is a summary. For the full license,
+    see LICENSE.txt in this folder.

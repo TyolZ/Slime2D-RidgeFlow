@@ -12,7 +12,7 @@ PACKAGE = ROOT / "slime2d_skin"
 FILES = ["blender_manifest.toml", "LICENSE.txt", "PROJECT.txt", "README.md"]
 FILES += [module + ".py" for module in (
     "__init__ about bindings contact diagnostics editing elastic export_ops group_ops "
-    "guide_ops hairpin l4_jobs l4_kernel l4_synth l4_worker live_sync ownership pad_ops "
+    "guide_ops hairpin i18n l4_jobs l4_kernel l4_synth l4_worker live_sync messages ownership pad_ops "
     "preview settings solver_gn surface_map texture_ops ui uv_wall"
 ).split()]
 
@@ -32,7 +32,7 @@ def source_contents():
     require(set(permissions) == {"files", "clipboard"} and all(v.strip() for v in permissions.values()),
             "Missing or unexpected permissions")
     require((PACKAGE / "LICENSE.txt").read_bytes() == (ROOT / "LICENSE").read_bytes(), "License mismatch")
-    dest = ROOT / f"Slime2D_RidgeFlow_v{meta['version']}.zip"
+    dest = ROOT / f"Slime2D_RidgeFlow_v{meta['version']}-EN-ZH.zip"
     for name in ("PROJECT.txt", "README.md"):
         text = (PACKAGE / name).read_text("utf8")
         require(meta["website"] in text and f"v{meta['version']}" in text, f"Stale {name}")
@@ -78,7 +78,7 @@ def build():
         package = Path(folder) / dest.name
         with ZipFile(package, "w") as archive:
             for name, data in contents.items():
-                item = ZipInfo(name, (2026, 12, 21, 0, 0, 0))
+                item = ZipInfo(name, (2026, 12, 23, 0, 0, 0))
                 item.create_system = 3
                 item.external_attr = 0o100644 << 16
                 archive.writestr(item, data, compress_type=ZIP_DEFLATED, compresslevel=9)

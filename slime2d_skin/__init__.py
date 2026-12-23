@@ -7,7 +7,7 @@
 import bpy
 from bpy.props import CollectionProperty, IntProperty, PointerProperty
 from . import (
-    about, pad_ops, uv_wall, l4_synth, guide_ops, surface_map, ownership, l4_jobs, preview,
+    i18n, about, pad_ops, uv_wall, l4_synth, guide_ops, surface_map, ownership, l4_jobs, preview,
     live_sync, diagnostics,
 )
 from .bindings import _get_slime_obj, _sync_baffle_to_solver, get_active_group, group_names
@@ -122,6 +122,8 @@ def register():
     if _cleanup:
         return
     try:
+        i18n.register()
+        _cleanup.append((i18n.unregister, ()))
         _cleanup.append((l4_jobs.unregister, ()))
         l4_jobs.register()
         for cls in _CLASSES:
@@ -130,7 +132,7 @@ def register():
         _bind_property(bpy.types.Object, "slime2d_guide", PointerProperty(type=Slime2DGuideProps))
         _bind_property(bpy.types.Scene, "slime2d_groups", CollectionProperty(type=Slime2DSettings))
         _bind_property(bpy.types.Scene, "slime2d_active_idx",
-                       IntProperty(name="激活分组", default=0, update=_upd_active_idx))
+                       IntProperty(name="Active Group", translation_context=i18n.CTX, default=0, update=_upd_active_idx))
         h = bpy.app.handlers
         for handlers, callback in (
             (h.depsgraph_update_post, _slime2d_mapper_dirty_handler),

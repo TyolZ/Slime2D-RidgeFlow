@@ -6,6 +6,7 @@
 
 import os
 import bpy
+from .i18n import CTX, iface, report_detail, rpt
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 from . import l4_synth
@@ -31,18 +32,19 @@ def _upd_export_format(self, context):
 class SLIME2D_OT_export_l4(bpy.types.Operator, ExportHelper):
     bl_idname = "slime2d.export_l4"
     allow_overwrite: BoolProperty(default=False, options={'HIDDEN', 'SKIP_SAVE'})
-    bl_label = "导出当前组 L4 高度图 (PNG/EXR)"
-    bl_description = "以 Non-Color 导出当前组 L4 高度图副本（支持 PNG 8/16位、EXR 32位浮点；使用临时图像与独立渲染设置）"
+    bl_label = "Export L4 Map (PNG/EXR)"
+    bl_translation_context = CTX
+    bl_description = "Export a Non-Color copy of this group's height map as 8- or 16-bit PNG or 32-bit float EXR, using a temporary image and separate render settings"
     filename_ext = ".png"
     check_extension = True
     filter_glob: StringProperty(default="*.png;*.exr", options={'HIDDEN'})
 
     export_format: EnumProperty(
-        name="导出格式与位深",
+        name="Export Format and Bit Depth", translation_context=CTX,
         items=[
-            ('PNG_16', "PNG 16位灰度 (推荐)", "16位无损 Non-Color 灰度 PNG，适合绝大多数贴图/雕刻/游戏引擎流程"),
-            ('EXR_32', "OpenEXR 32位浮点", "32位 IEEE 浮点 Non-Color OpenEXR (ZIP 压缩)，保留完整高度精度"),
-            ('PNG_8', "PNG 8位灰度 (轻量)", "8位 Non-Color 灰度 PNG，文件体积小"),
+            ('PNG_16', "PNG 16-bit Grayscale (Recommended)", "Lossless 16-bit Non-Color grayscale PNG for texturing, sculpting and game engines"),
+            ('EXR_32', "OpenEXR 32-bit Float", "ZIP-compressed 32-bit float Non-Color OpenEXR for full height precision"),
+            ('PNG_8', "PNG 8-bit Grayscale (Small)", "Compact 8-bit Non-Color grayscale PNG for previews"),
         ],
         default='PNG_16',
         update=_upd_export_format,
@@ -100,24 +102,24 @@ class SLIME2D_OT_export_l4(bpy.types.Operator, ExportHelper):
 
     def draw(self, context):
         layout = self.layout
-        layout.prop(self, "export_format", text="格式与精度")
+        layout.prop(self, "export_format", text=iface("Format and Bit Depth"), translate=False)
         cfg = get_active_group(context.scene, auto_create=False, allow_mutate=False)
         img = _get_l4_img(cfg) if cfg else None
         final_path = self._resolved_final_path(self.export_format)
         if final_path:
-            layout.label(text=f"输出文件: {os.path.basename(final_path)}", icon='FILE_IMAGE')
+            layout.label(text=iface("Output: {}", os.path.basename(final_path)), icon='FILE_IMAGE', translate=False)
             if os.path.exists(final_path):
                 wbox = layout.box()
                 wbox.alert = True
-                wbox.label(text="警告：同名文件已存在！", icon='ERROR')
-                wbox.label(text="确认导出将会覆盖现有文件")
+                wbox.label(text=iface("A file with this name already exists."), icon='ERROR', translate=False)
+                wbox.label(text=iface("Confirming will overwrite the file."), translate=False)
         if img is not None:
             if img.is_float:
-                layout.label(text=f"源图精度: 32位浮点 ({img.size[0]}x{img.size[1]} Non-Color)", icon='CHECKMARK')
+                layout.label(text=iface("Source: 32-bit float ({}×{} Non-Color)", img.size[0], img.size[1]), icon='CHECKMARK', translate=False)
             else:
                 box = layout.box()
-                box.label(text="注意：当前为旧版 8 位缓存图像", icon='ERROR')
-                box.label(text="需先刷新 L4 才能获得真实 16/32 位精度")
+                box.label(text=iface("This is a legacy 8-bit image."), icon='ERROR', translate=False)
+                box.label(text=iface("Refresh L4 first for true 16- or 32-bit precision."), translate=False)
 
     def execute(self, context):
         cfg = get_active_group(context.scene)
@@ -125,7 +127,7 @@ class SLIME2D_OT_export_l4(bpy.types.Operator, ExportHelper):
             return {'CANCELLED'}
         img = _get_l4_img(cfg)
         if img is None:
-            self.report({'ERROR'}, "当前分组尚未生成 L4 贴图，请先点击“刷新 L4 高精无接缝皮纹”。")
+            self.report({'ERROR'}, rpt("No L4 map in this group. Click Refresh L4 Height Map first."))
             return {'CANCELLED'}
 
         fmt = self._effective_format()
@@ -153,8 +155,7 @@ class SLIME2D_OT_export_l4(bpy.types.Operator, ExportHelper):
                     params.filename = os.path.basename(final_path)
                 self.report(
                     {'WARNING'},
-                    f"目标文件名已按所选格式规范为 '{os.path.basename(final_path)}'，且该文件已存在；"
-                    f"原文件未被修改，请确认界面显示目标一致后再点击覆盖或更改文件名。",
+                    rpt("The selected format changes the name to '{}', which already exists. The file is unchanged. Check the displayed name before overwriting or choose another name.", os.path.basename(final_path)),
                 )
                 context.window_manager.fileselect_add(self)
                 return {'RUNNING_MODAL'}
@@ -167,17 +168,17 @@ class SLIME2D_OT_export_l4(bpy.types.Operator, ExportHelper):
         )
         if not res["ok"]:
             cfg.l4_status_msg = f"导出失败：{res['error']}（工程内图像引用与打包状态未受影响）"
-            self.report({'ERROR'}, f"[{cfg.gid}] 导出失败：{res['error']}")
+            self.report({'ERROR'}, rpt("[{}] Export failed. {}", cfg.gid, report_detail(res['error'])))
             return {'CANCELLED'}
 
         if res["precision_warning"]:
             cfg.l4_status_msg = res["precision_warning"]
-            self.report({'WARNING'}, f"[{cfg.gid}] 已导出副本。{res['precision_warning']}")
+            self.report({'WARNING'}, rpt("[{}] Copy exported. {}", cfg.gid, report_detail(res['precision_warning'])))
         else:
             if cfg.l4_pack_status != "PACK_FAILED":
                 cfg.l4_status_msg = ""
             self.report(
                 {'INFO'},
-                f"[{cfg.gid}] 已导出 {res['format']} ({res['bit_depth']}位 Non-Color) 副本。",
+                rpt("[{}] Exported {} ({}-bit Non-Color).", cfg.gid, 'OpenEXR' if fmt == 'EXR_32' else 'PNG', res['bit_depth']),
             )
         return {'FINISHED'}
